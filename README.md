@@ -2,7 +2,9 @@
 
 A free tool for urban design studies: enter the measurements of any street and get a **section on top, a plan below and dimensions at the bottom**, as editable CAD and print-ready files.
 
-**To start:** download this repository (Code > Download ZIP), unzip it and open [`app/index.html`](app/index.html) in a web browser. There is nothing to install, it works offline, and no site data is uploaded.
+**[Open the tool in your browser](https://saipuneethdamarla.github.io/street-section-plan-cad/app/)**
+
+To work offline, download this repository (Code > Download ZIP), unzip it and open `app/index.html`. There is nothing to install, and no site data is uploaded.
 
 ![Example sheet](examples/parliament_place/output/sheet.png)
 
