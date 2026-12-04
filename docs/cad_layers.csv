@@ -1,0 +1,22 @@
+Layer,Drawing content
+A-BUILDING,Building outlines and massing
+A-FACADE,Building facade details
+A-SETBACK,Building setbacks
+A-FLOOR,Floor divisions and levels
+R-ROAD,Carriageway
+R-LANE,Lane markings
+R-KERB,Kerbs and road edges
+P-SIDEWALK,Pedestrian pathways
+P-CYCLE,Cycle tracks
+L-GREEN,Green belts
+L-TREE,Trees and canopies
+L-SHRUB,Shrubs and planting
+L-BARRIER,Bush barriers
+U-FURNITURE,Street furniture
+U-UTILITY,Utilities and streetlights
+V-VEHICLE,Vehicles
+V-HUMAN,Pedestrians
+A-DIM,Dimensions
+A-TEXT,Annotations and labels
+A-HATCH,Surface hatches
+A-SECTION,Section references
