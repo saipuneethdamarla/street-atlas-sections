@@ -1,0 +1,355 @@
+{
+  "title": "Parliament Place",
+  "location": "Singapore",
+  "view": "looking about north-west",
+  "sheet": {
+    "scale": "auto",
+    "paper": "auto",
+    "orientation": "auto",
+    "dimensions": "mm"
+  },
+  "overall": {
+    "width": 19.3,
+    "class": "B",
+    "source": "OpenStreetMap building outlines"
+  },
+  "zones": [
+    {
+      "name": "Footpath",
+      "type": "footpath",
+      "width": 3.4,
+      "class": "B",
+      "source": "hand sketch, confirmed by the author",
+      "level": 0.15,
+      "use": "Pedestrian movement"
+    },
+    {
+      "name": "Green buffer",
+      "type": "planting",
+      "width": 3.6,
+      "class": "B",
+      "source": "hand sketch, confirmed by the author",
+      "level": 0.1,
+      "use": "Planting and trees"
+    },
+    {
+      "name": "Carriageway",
+      "type": "carriageway",
+      "width": 5.0,
+      "class": "B",
+      "source": "hand sketch, confirmed by the author",
+      "level": 0,
+      "use": "One-way road"
+    },
+    {
+      "name": "Bus stand + footpath",
+      "type": "bus_stop",
+      "width": 9.5,
+      "class": "B",
+      "source": "hand sketch, confirmed by the author",
+      "level": 0.15,
+      "use": "Waiting and walking"
+    }
+  ],
+  "buildings": {
+    "left": {
+      "name": "Parliament Secretariat (probable)",
+      "height": 12,
+      "class": "B",
+      "source": "hand sketch, confirmed by the author",
+      "depth": 6,
+      "wall": 0.5,
+      "floors": [5.4, 10.3],
+      "profile": [
+        [0.2, 0.0],
+        [0.2, 1.1],
+        [0.1, 1.1],
+        [0.1, 1.55],
+        [0.02, 1.55],
+        [0.02, 1.65],
+        [0.1, 1.65],
+        [0.1, 2.0],
+        [0.02, 2.0],
+        [0.02, 2.1],
+        [0.1, 2.1],
+        [0.1, 2.45],
+        [0.02, 2.45],
+        [0.02, 2.55],
+        [0.1, 2.55],
+        [0.1, 2.9],
+        [0.02, 2.9],
+        [0.02, 3.0],
+        [0.1, 3.0],
+        [0.1, 3.35],
+        [0.02, 3.35],
+        [0.02, 3.45],
+        [0.1, 3.45],
+        [0.1, 3.8],
+        [0.02, 3.8],
+        [0.02, 3.9],
+        [0.1, 3.9],
+        [0.1, 4.25],
+        [0.02, 4.25],
+        [0.02, 4.35],
+        [0.1, 4.35],
+        [0.1, 4.7],
+        [0.02, 4.7],
+        [0.02, 4.8],
+        [0.1, 4.8],
+        [0.1, 5.1],
+        [0.35, 5.1],
+        [0.35, 5.55],
+        [0.16, 5.55],
+        [0.16, 6.2],
+        [0.0, 6.2],
+        [0.0, 9.0],
+        [0.3, 9.15],
+        [0.3, 9.45],
+        [0.0, 9.5],
+        [0.0, 9.9],
+        [0.12, 9.9],
+        [0.12, 10.15],
+        [0.3, 10.15],
+        [0.3, 10.32],
+        [0.62, 10.42],
+        [0.62, 10.7],
+        [0.15, 10.75],
+        [0.15, 11.4],
+        [0.25, 11.4],
+        [0.25, 11.55],
+        [-0.15, 11.55],
+        [-0.15, 12.0]
+      ]
+    },
+    "right": {
+      "name": "National Gallery",
+      "height": 25,
+      "class": "B",
+      "source": "OpenStreetMap height tag",
+      "depth": 6,
+      "wall": 0.6,
+      "floors": [
+        7.0,
+        9.1,
+        15.2,
+        19.4,
+        23.2
+      ],
+      "profile": [
+        [0.3, 0.0],
+        [0.3, 1.0],
+        [0.18, 1.0],
+        [0.18, 1.55],
+        [0.08, 1.55],
+        [0.08, 1.65],
+        [0.18, 1.65],
+        [0.18, 2.1],
+        [0.08, 2.1],
+        [0.08, 2.2],
+        [0.18, 2.2],
+        [0.18, 2.65],
+        [0.08, 2.65],
+        [0.08, 2.75],
+        [0.18, 2.75],
+        [0.18, 3.2],
+        [0.08, 3.2],
+        [0.08, 3.3],
+        [0.18, 3.3],
+        [0.18, 3.75],
+        [0.08, 3.75],
+        [0.08, 3.85],
+        [0.18, 3.85],
+        [0.18, 4.3],
+        [0.08, 4.3],
+        [0.08, 4.4],
+        [0.18, 4.4],
+        [0.18, 4.85],
+        [0.08, 4.85],
+        [0.08, 4.95],
+        [0.18, 4.95],
+        [0.18, 5.4],
+        [0.08, 5.4],
+        [0.08, 5.5],
+        [0.18, 5.5],
+        [0.18, 5.95],
+        [0.08, 5.95],
+        [0.08, 6.05],
+        [0.18, 6.05],
+        [0.18, 6.5],
+        [0.08, 6.5],
+        [0.08, 6.6],
+        [0.18, 6.6],
+        [0.18, 6.8],
+        [0.45, 6.8],
+        [0.45, 7.2],
+        [0.1, 7.2],
+        [0.1, 8.7],
+        [0.35, 8.7],
+        [0.35, 9.0],
+        [0.65, 9.0],
+        [0.65, 9.25],
+        [0.55, 9.25],
+        [0.55, 10.15],
+        [0.65, 10.15],
+        [0.65, 10.35],
+        [0.0, 10.35],
+        [0.0, 13.0],
+        [0.3, 13.0],
+        [0.3, 13.4],
+        [0.5, 13.4],
+        [0.5, 13.55],
+        [0.05, 14.4],
+        [0.0, 14.4],
+        [0.0, 16.35],
+        [0.15, 16.35],
+        [0.15, 16.5],
+        [0.0, 16.5],
+        [0.0, 20.15],
+        [0.15, 20.15],
+        [0.15, 20.3],
+        [0.0, 20.3],
+        [0.0, 22.6],
+        [0.15, 22.7],
+        [0.35, 22.7],
+        [0.35, 23.0],
+        [0.55, 23.0],
+        [0.55, 23.35],
+        [1.1, 23.55],
+        [1.1, 24.0],
+        [0.98, 24.2],
+        [0.1, 24.2],
+        [0.1, 25.0]
+      ]
+    }
+  },
+  "items": [
+    {
+      "type": "bollard",
+      "at": 3.15,
+      "spacing": 2.0,
+      "along": 0.5,
+      "height": 0.8
+    },
+    {
+      "type": "person",
+      "at": 1.3,
+      "variant": "walking"
+    },
+    {
+      "type": "person",
+      "at": 2.3,
+      "variant": "woman",
+      "along": 13
+    },
+    {
+      "type": "tree",
+      "at": 5.2,
+      "height": 7,
+      "along": 11,
+      "label": "Verge tree (C)"
+    },
+    {
+      "type": "tree",
+      "at": 5.2,
+      "height": 7,
+      "along": 2.5,
+      "section": false
+    },
+    {
+      "type": "tree",
+      "at": 5.2,
+      "height": 7,
+      "along": 19.5,
+      "section": false
+    },
+    {
+      "type": "shrub",
+      "at": 4.0
+    },
+    {
+      "type": "grass",
+      "at": 4.8
+    },
+    {
+      "type": "shrub",
+      "at": 6.4
+    },
+    {
+      "type": "motorcycle",
+      "at": 7.9,
+      "along": 12
+    },
+    {
+      "type": "bus",
+      "at": 10.3,
+      "along": 15,
+      "label": "Bus (C)"
+    },
+    {
+      "type": "car",
+      "at": 9.6,
+      "along": 4,
+      "section": false
+    },
+    {
+      "type": "streetlight",
+      "at": 12.62,
+      "height": 9,
+      "arm": -2.15,
+      "along": 20.5,
+      "label": "Streetlight (C)"
+    },
+    {
+      "type": "signal",
+      "at": 13.02,
+      "height": 3.1,
+      "along": 15
+    },
+    {
+      "type": "shelter",
+      "at": 13.3,
+      "width": 7.4,
+      "height": 3,
+      "length": 9,
+      "label": "Bus shelter (C)"
+    },
+    {
+      "type": "seated",
+      "at": 15.2
+    },
+    {
+      "type": "person",
+      "at": 17.2,
+      "variant": "standing"
+    },
+    {
+      "type": "person",
+      "at": 18.8,
+      "variant": "back",
+      "along": 6
+    },
+    {
+      "type": "hydrant",
+      "at": 20.4,
+      "along": 16
+    },
+    {
+      "type": "bollard",
+      "at": 19.7,
+      "spacing": 1.8,
+      "along": 0.9,
+      "height": 0.9,
+      "section": false
+    }
+  ],
+  "plan": {
+    "length": 22,
+    "cutAt": 11
+  },
+  "illustrate": false,
+  "notes": [
+    "Worked example. Drawn from a hand sketch, a satellite map line and site photographs; preliminary.",
+    "Facade profiles are drawn by eye from site photographs (C).",
+    "Map data (c) OpenStreetMap contributors."
+  ]
+}

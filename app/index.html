@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Street Section and Plan</title>
+<style>
+  :root { --ink: #42474d; --grey: #6c7177; --line: #d8dade; --blue: #4561a6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 Arial, Helvetica, sans-serif; color: var(--ink); background: #f3f4f5; }
+  header { padding: 12px 16px; background: #fff; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 18px; margin: 0; }
+  header p { margin: 4px 0 0; color: var(--grey); }
+  main { display: grid; grid-template-columns: minmax(340px, 520px) 1fr; gap: 12px; padding: 12px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section, details { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; }
+  summary { font-weight: 700; cursor: pointer; }
+  h2 { font-size: 14px; margin: 0 0 8px; }
+  label { display: block; font-size: 12px; color: var(--grey); }
+  input, select, textarea { width: 100%; font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--ink); }
+  input[type=checkbox] { width: auto; }
+  .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; margin-top: 8px; }
+  .card { border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px 8px; margin-top: 8px; }
+  .card .head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 700; font-size: 12px; }
+  button { font: inherit; padding: 5px 10px; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.small { padding: 1px 7px; font-size: 12px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+  #preview { width: 100%; height: auto; border: 1px solid var(--line); background: #fff; display: block; }
+  #messages ul { margin: 4px 0 8px; padding-left: 18px; }
+  .error { color: #b3261e; }
+  .warn { color: #8a5a00; }
+  .note { font-size: 12px; color: var(--grey); margin: 6px 0 0; }
+  #printout { display: none; }
+  @media print {
+    body { background: #fff; }
+    header, main { display: none; }
+    #printout { display: block; }
+    #printout img { display: block; }
+  }
+</style>
+<style id="page"></style>
+</head>
+<body>
+<header>
+  <h1>Street Section and Plan</h1>
+  <p>Enter your site measurements to make a section, plan and dimension sheet for urban design studies. Everything runs in this browser; no site data is uploaded.</p>
+</header>
+<main>
+  <div>
+    <section>
+      <h2>1. Start</h2>
+      <div class="bar">
+        <select id="examples" aria-label="Start from"></select>
+        <button id="load">Load</button>
+        <button id="open">Open site file…</button>
+        <button id="save">Save site file</button>
+        <input type="file" id="file" accept=".json,application/json" hidden>
+      </div>
+      <p class="note">Class every value: A = verified (state the source), B = estimated, C = assumed.</p>
+    </section>
+    <div id="form"></div>
+  </div>
+  <div style="min-width:0">
+    <section>
+      <h2>3. Download</h2>
+      <div class="bar">
+        <button class="primary" data-get="dxf">DXF (CAD)</button>
+        <button data-get="svg">SVG</button>
+        <button data-get="png">PNG</button>
+        <button data-get="pdf">Print / PDF</button>
+        <button data-get="csv">Schedule (CSV)</button>
+        <button data-get="md">Checking report</button>
+      </div>
+      <p class="note" id="info"></p>
+    </section>
+    <section id="messages" aria-live="polite"></section>
+    <section><h2>Preview</h2><img id="preview" alt="Preview of the section and plan sheet"></section>
+  </div>
+</main>
+<div id="printout"><img id="printimg" alt=""></div>
+<script src="dxf.js"></script>
+<script src="entourage.js"></script>
+<script src="streetsection.js"></script>
+<script src="examples.js"></script>
+<script>
+"use strict";
+const SS = window.StreetSection;
+const KEY = "street-section-site";
+const $ = (id) => document.getElementById(id);
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const open = {};
+let site, result = null, timer = 0, url = "";
+
+function el(tag, props, ...kids) {
+  const n = Object.assign(document.createElement(tag), props || {});
+  kids.forEach((k) => n.append(k));
+  return n;
+}
+/* one input bound to obj[key]; empty input removes the key */
+function field(label, obj, key, opt) {
+  opt = opt || {};
+  let input;
+  if (opt.options) {
+    input = el("select");
+    opt.options.forEach((o) => { const [v, t] = Array.isArray(o) ? o : [o, o]; input.append(el("option", { value: v, textContent: t })); });
+    input.value = obj[key] == null ? (opt.options[0][0] ?? opt.options[0]) : obj[key];
+  } else {
+    input = el("input", { type: opt.number ? "number" : "text", value: obj[key] == null ? "" : obj[key], placeholder: opt.hint || "" });
+    if (opt.number) input.step = "any";
+  }
+  input.addEventListener("input", () => {
+    let v = input.value;
+    if (v === "") delete obj[key];
+    else obj[key] = opt.number || opt.numeric && v !== "auto" ? Number(v) : v;
+    if (opt.redraw) build();
+    changed();
+  });
+  return el("label", {}, label, input);
+}
+const row = (...k) => el("div", { className: "row" }, ...k);
+function group(id, title, startOpen, ...kids) {
+  const d = el("details", { open: id in open ? open[id] : startOpen }, el("summary", { textContent: title }), ...kids);
+  d.addEventListener("toggle", () => { open[id] = d.open; });
+  return d;
+}
+function cards(list, title, body, blank) {
+  const box = el("div");
+  list.forEach((item, i) => {
+    const button = (text, label, action, off) => {
+      const b = el("button", { className: "small", textContent: text, disabled: !!off, type: "button" });
+      b.setAttribute("aria-label", label);
+      b.onclick = () => { action(); build(); changed(); };
+      return b;
+    };
+    box.append(el("div", { className: "card" },
+      el("div", { className: "head" }, el("span", { textContent: title(item, i) }), el("span", {},
+        button("↑", "Move up", () => list.splice(i - 1, 0, list.splice(i, 1)[0]), i === 0), " ",
+        button("↓", "Move down", () => list.splice(i + 1, 0, list.splice(i, 1)[0]), i === list.length - 1), " ",
+        button("Remove", "Remove", () => list.splice(i, 1)))),
+      ...body(item)));
+  });
+  const add = el("button", { textContent: "Add", type: "button" });
+  add.onclick = () => { list.push(blank()); build(); changed(); };
+  box.append(el("div", { className: "bar" }, add));
+  return box;
+}
+
+const CLASS = [["C", "C assumed"], ["B", "B estimated"], ["A", "A verified"]];
+const TYPES = Object.entries(SS.ZONES).map(([v, t]) => [v, t[0]]);
+const KINDS = Object.entries(SS.ITEMS).map(([v, t]) => [v, t[0]]);
+
+function buildingForm(side) {
+  const b = site.buildings[side];
+  const box = el("input", { type: "checkbox", checked: !!b });
+  box.onchange = () => { if (box.checked) site.buildings[side] = { name: side + " building", height: null, depth: 5 }; else delete site.buildings[side]; build(); changed(); };
+  const head = el("label", {}, box, ` Building on the ${side}`);
+  if (!b) return el("div", { className: "card" }, head);
+  const kids = [head, row(field("Name", b, "name"), field("Height (m), empty if unknown", b, "height", { number: true }),
+    field("Class", b, "class", { options: [["", "choose"]].concat(CLASS) }), field("Source", b, "source"), field("Depth drawn (m)", b, "depth", { number: true }))];
+  const profile = el("textarea", { rows: 3, value: b.profile ? JSON.stringify(b.profile) : "", placeholder: "[[0.2, 0], [0.2, 1.1], [0, 1.1], [0, 12]]" });
+  profile.onchange = () => {
+    try { if (profile.value.trim()) b.profile = JSON.parse(profile.value); else delete b.profile; profile.setCustomValidity(""); changed(); }
+    catch (e) { profile.setCustomValidity("Not a valid list"); profile.reportValidity(); }
+  };
+  kids.push(el("label", {}, "Facade profile traced from photographs: [offset into street, height] pairs (optional)", profile));
+  return el("div", { className: "card" }, ...kids);
+}
+
+function build() {
+  site.zones = site.zones || []; site.items = site.items || []; site.buildings = site.buildings || {};
+  site.sheet = site.sheet || {}; site.plan = site.plan || {};
+  const overall = site.overall || {};
+  const keepOverall = (n) => { n.addEventListener("input", () => { if (Object.keys(overall).length) site.overall = overall; else delete site.overall; changed(); }); return n; };
+  const notes = el("textarea", { rows: 3, value: (site.notes || []).join("\n") });
+  notes.oninput = () => { site.notes = notes.value.split("\n").filter((s) => s.trim()); changed(); };
+  const illustrate = el("input", { type: "checkbox", checked: site.illustrate !== false });
+  illustrate.onchange = () => { site.illustrate = illustrate.checked; changed(); };
+
+  $("form").replaceChildren(
+    el("section", {}, el("h2", { textContent: "2. Describe the street" }),
+      row(field("Street name", site, "title"), field("City or area", site, "location"), field("Section view", site, "view", { hint: "looking north" }), field("Drawn by", site, "author"), field("Date", site, "date"))),
+    group("zones", "Zones, left to right", true, cards(site.zones, (z, i) => `Zone ${i + 1}`, (z) => [
+      row(field("Type", z, "type", { options: TYPES }), field("Name", z, "name"), field("Width (m)", z, "width", { number: true }), field("Class", z, "class", { options: CLASS }),
+        field("Source", z, "source"), field("Use", z, "use"), field("Level (m)", z, "level", { number: true }), field("Lanes", z, "lanes", { number: true }))],
+    () => ({ type: "footpath", name: "Footpath", width: 2, class: "C" })),
+      el("p", { className: "note", textContent: "Independent check (optional): the overall width measured separately." }),
+      row(keepOverall(field("Overall width (m)", overall, "width", { number: true })), keepOverall(field("Class", overall, "class", { options: [["", "choose"]].concat(CLASS) })), keepOverall(field("Source", overall, "source")))),
+    group("buildings", "Buildings", false, buildingForm("left"), buildingForm("right")),
+    group("items", "Trees, furniture, people and vehicles", false, cards(site.items, (it, i) => `Item ${i + 1}: ${(SS.ITEMS[it.type] || ["?"])[0]}`, (it) => [
+      row(field("Type", it, "type", { options: KINDS, redraw: true }),
+        ...(SS.VARIANTS[it.type] ? [field("Variant", it, "variant", { options: [["", "default"]].concat(Object.keys(SS.VARIANTS[it.type])) })] : []),
+        field("From left face (m)", it, "at", { number: true }), field("Along plan (m)", it, "along", { number: true }), field("Repeat every (m)", it, "spacing", { number: true }),
+        field("Height (m)", it, "height", { number: true }),
+        ...(it.type === "streetlight" ? [field("Arm (m, - is left)", it, "arm", { number: true })] : []),
+        ...(it.type === "shelter" ? [field("Width (m)", it, "width", { number: true })] : []),
+        field("Label", it, "label"))],
+    () => ({ type: "tree", at: 1 })),
+      el("label", {}, illustrate, " Add illustrative people, vehicles and low planting to zones that have no items")),
+    group("sheet", "Plan, sheet and notes", false,
+      row(field("Plan length (m)", site.plan, "length", { number: true, hint: "20" }), field("Section line at (m)", site.plan, "cutAt", { number: true, hint: "middle" }),
+        field("North, degrees from plan top", site.plan, "north", { number: true }),
+        field("Scale 1:", site.sheet, "scale", { options: ["auto", "50", "100", "200", "250", "500", "1000"], numeric: true }),
+        field("Paper", site.sheet, "paper", { options: ["auto"].concat(Object.keys(SS.PAPERS)) }),
+        field("Orientation", site.sheet, "orientation", { options: ["auto", "portrait", "landscape"] }),
+        field("Dimensions in", site.sheet, "dimensions", { options: ["mm", "m"] })),
+      el("label", {}, "Notes, one per line", notes)));
+}
+
+function changed() { clearTimeout(timer); timer = setTimeout(render, 350); }
+function list(title, items, cls) {
+  if (!items.length) return [];
+  return [el("strong", { className: cls || "", textContent: title }), el("ul", { className: cls || "" }, ...items.map((s) => el("li", { textContent: s })))];
+}
+function render() {
+  try { localStorage.setItem(KEY, JSON.stringify(site)); } catch (e) { /* storage may be unavailable */ }
+  let r;
+  try { r = SS.sheet(site); }
+  catch (e) { r = { report: { errors: ["The drawing could not be made: " + e.message], warnings: [], missing: [] } }; }
+  result = r.report.errors.length ? null : r;
+  $("messages").replaceChildren(el("h2", { textContent: "Checks" }), ...list("Fix before drawing", r.report.errors, "error"),
+    ...list("Warnings", r.report.warnings, "warn"), ...list("Missing information", r.report.missing));
+  document.querySelectorAll("[data-get]").forEach((b) => { b.disabled = !result; });
+  if (url) URL.revokeObjectURL(url);
+  url = "";
+  if (!result) { $("preview").removeAttribute("src"); $("printimg").removeAttribute("src"); $("info").textContent = ""; return; }
+  const svg = result.svg(), [w, h] = result.paperSize;
+  url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  $("preview").src = url;
+  $("printimg").src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  $("printimg").style.width = w + "mm"; $("printimg").style.height = (h - 0.5) + "mm";
+  $("page").textContent = `@page { size: ${w}mm ${h}mm; margin: 0; } @media print { body { margin: 0; } }`;
+  $("info").textContent = `${result.paper} (${w} × ${h} mm) at 1:${result.scale}. DXF is drawn in metres. For PDF choose "Save as PDF", margins none, scale 100%.`;
+}
+
+const fileName = () => (String(site.title || "street").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "street");
+function download(name, data, type) {
+  const a = el("a", { href: URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type })), download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function png() {
+  const [w, h] = result.paperSize;
+  let dpi = 200;
+  if (w * h * (dpi / 25.4) ** 2 > 40e6) dpi = 150;
+  const c = el("canvas", { width: Math.round(w / 25.4 * dpi), height: Math.round(h / 25.4 * dpi) });
+  const img = new Image();
+  img.onload = () => {
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    c.toBlob((b) => (b ? download(fileName() + ".png", b) : alert("The PNG is too large for this browser. Use Print / PDF.")), "image/png");
+  };
+  img.src = $("printimg").src;
+}
+document.querySelectorAll("[data-get]").forEach((b) => {
+  b.onclick = () => {
+    clearTimeout(timer); render();
+    if (!result) return;
+    const k = b.dataset.get, n = fileName();
+    if (k === "dxf") download(n + ".dxf", result.dxf(), "application/dxf");
+    else if (k === "svg") download(n + ".svg", result.svg(), "image/svg+xml");
+    else if (k === "csv") download(n + "-schedule.csv", result.csv(), "text/csv");
+    else if (k === "md") download(n + "-report.md", result.text(), "text/markdown");
+    else if (k === "png") png();
+    else window.print();
+  };
+});
+
+function use(next) { site = next; build(); render(); }
+window.SS_EXAMPLES.forEach((e, i) => $("examples").append(el("option", { value: i, textContent: e.label })));
+$("load").onclick = () => {
+  if (confirm("Replace what is on screen? Save your site file first if you want to keep it.")) use(clone(window.SS_EXAMPLES[$("examples").value].site));
+};
+$("save").onclick = () => download(fileName() + ".json", JSON.stringify(site, null, 2), "application/json");
+$("open").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const f = $("file").files[0];
+  if (!f) return;
+  try {
+    const next = JSON.parse((await f.text()).replace(/^﻿/, ""));
+    const errors = SS.check(next).errors;
+    if (!next || typeof next !== "object" || !Array.isArray(next.zones)) throw new Error(errors[0] || "it has no list of zones");
+    use(next);
+  } catch (e) { alert("This site file could not be opened: " + e.message); }
+  $("file").value = "";
+};
+
+(function start() {
+  const wanted = new URLSearchParams(location.search).get("example");
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) { saved = null; }
+  const example = window.SS_EXAMPLES[wanted === null ? 2 : Number(wanted)] || window.SS_EXAMPLES[0];
+  try { use(wanted === null && saved && Array.isArray(saved.zones) ? saved : clone(example.site)); }
+  catch (e) { use(clone(window.SS_EXAMPLES[0].site)); }
+})();
+</script>
+</body>
+</html>

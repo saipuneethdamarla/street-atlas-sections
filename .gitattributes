@@ -6,3 +6,4 @@
 *.jpg binary
 *.jpeg binary
 *.xlsx binary
+*.csv -text

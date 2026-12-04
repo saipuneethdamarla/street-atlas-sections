@@ -1,62 +1,74 @@
-# Site-Based Street Section and Street Plan (CAD)
+# Street Section and Plan
 
-Coordinated, editable CAD documentation of an existing street: a cross-section along a marked Google Earth section line and the matching street plan, presented with the section on top, the plan below, and dimensions and labels at the bottom.
+A free tool for urban design studies: enter the measurements of any street and get a **section on top, a plan below and dimensions at the bottom**, as editable CAD and print-ready files.
 
-The full specification is in [PROJECT_BRIEF.md](PROJECT_BRIEF.md).
+**To start:** download this repository (Code > Download ZIP), unzip it and open [`app/index.html`](app/index.html) in a web browser. There is nothing to install, it works offline, and no site data is uploaded.
 
-## Status
+![Example sheet](examples/parliament_place/output/sheet.png)
 
-Preliminary trial run (Training 01: Parliament Place, Singapore). The drawings are **not a measured survey**: no dimension is class A (verified).
+## What you get
 
-![Sheet 01: section A-A and plan](06_Final_Presentation/Sheet_01_Section_and_Plan.png)
+| Output | Use |
+|---|---|
+| DXF | Editable CAD drawing in metres, with layers and live dimension entities |
+| SVG, PNG, PDF | Illustration software, slides and printing (PDF through the browser's print dialog) |
+| Schedule (CSV) | Every width and height with its reliability class and source |
+| Checking report | Warnings, missing information, and all estimated or assumed values |
 
-- Sheet 01, section, plan and dimensions (1:100 at A1): [PDF](06_Final_Presentation/Sheet_01_Section_and_Plan.pdf), [DWG](06_Final_Presentation/Sheet_01_Section_and_Plan.dwg), [DXF](06_Final_Presentation/Sheet_01_Section_and_Plan.dxf), [SVG](06_Final_Presentation/Sheet_01_Section_and_Plan.svg)
-- Sheet 02, building character (1:100 at A2): [PNG](06_Final_Presentation/Sheet_02_Building_Character.png), [PDF](06_Final_Presentation/Sheet_02_Building_Character.pdf), [DWG](06_Final_Presentation/Sheet_02_Building_Character.dwg), [DXF](06_Final_Presentation/Sheet_02_Building_Character.dxf), [SVG](06_Final_Presentation/Sheet_02_Building_Character.svg)
-- [Rendered section (presentation image, not CAD)](08_Rendered_Section)
-- [Superseded combined sheets](06_Final_Presentation/superseded)
-- [Master CAD](02_CAD_Master), [section](03_Street_Section), [plan](04_Street_Plan)
-- [Dimensional schedule and legend](05_Dimensions_and_Legend)
-- [Site interpretation report and photograph register](01_Reference_Analysis)
+DWG is not written directly: open the DXF in your CAD program and save it as DWG.
 
-Open points:
+## How it works
 
-- Drawn width is 21.5 m (hand sketch); OpenStreetMap outlines give about 19.3 m.
-- The 5 m carriageway conflicts with a two-lane map tag nearby.
-- Furniture, planting, storey levels and positions along the street are assumed.
-- Facades are drawn by eye from site photos (class C), see Sheet 02. The plan on Sheet 01 is a 22 m strip; the separate plan drawing is 30 m. Neither includes the road junction.
-- No graphic reference sheet was supplied, and Singapore (LTA) standards have not been consulted.
+1. Record the street on site ([field sheet](templates/field_measurement_sheet.csv), [photograph register](templates/photograph_register.csv)).
+2. Open the tool, load the blank template and enter the zones from left to right, the buildings and the street items.
+3. Read the checks, then download the files. Use **Save site file** to keep your work as a small `.json` file you can share or reopen.
 
-## Inputs
+The full walk-through is in the [user guide](docs/guide.md).
 
-Original input files (satellite image, sketch, photographs, reference drawing) are kept outside this repository. The folders under `00_Inputs` hold descriptions only, and `.gitignore` blocks other files there.
+## Rules the tool follows
 
-## Workflow
+- Every width and height needs a class: **A** verified (with a source), **B** estimated, **C** assumed.
+- It never adjusts your numbers. If zone widths do not add up to an independently measured overall width, it says so.
+- An unknown building height is drawn as a dashed outline, not guessed.
+- Buildings are plain massing unless you supply a facade profile traced from your own photographs.
+- Automatically placed people, vehicles and low planting are scale figures only. It never adds trees or street furniture you did not enter.
+- It does not check any design standard. Compare your proposal with your local authority's street design guidance.
 
-| Stage | Work | Status |
-|---|---|---|
-| 01 | Reference analysis | Preliminary |
-| 02 | Dimensional assessment | Preliminary, unmeasured |
-| 03 | Initial section and plan | Preliminary |
-| 04 | Section and plan coordination | Done for the current geometry |
-| 05 | CAD development | DWG, DXF, SVG, PDF produced |
-| 06 | Validation | DWG and DXF reopened in AutoCAD core console; site accuracy not verified |
-| 07 | Final delivery | Not final |
+## Examples
 
-[Source scripts](07_Source_Scripts) are included for reference. People, trees and vehicles are traced from cut-outs in [Architectural_Section_Rendering](https://github.com/saipuneethdamarla/Architectural_Section_Rendering).
+| Example | Files |
+|---|---|
+| Parliament Place, Singapore (preliminary; not a measured survey) | [site file](examples/parliament_place/site.json), [outputs](examples/parliament_place/output), [hand-built case study](examples/parliament_place/case_study) |
+| Collector street (hypothetical, to show more zone types) | [site file](examples/collector_street/site.json), [outputs](examples/collector_street/output) |
 
-## Conventions
+## Repository layout
 
-- [CAD layers](docs/cad_layers.csv)
-- [Dimensional reliability classes](docs/dimension_confidence.md)
-- [Dimensional schedule template](docs/templates/dimensional_schedule.csv)
-- [Photograph register template](docs/templates/photograph_register.csv)
+| Path | Contents |
+|---|---|
+| `app/` | The browser tool |
+| `templates/` | Blank site file and recording sheets |
+| `examples/` | Worked examples |
+| `docs/` | User guide, reliability classes, CAD layers, original project brief |
+| `00_Inputs/` | Place for your own maps, sketches and photographs (ignored by Git) |
+| `tools/` | Optional command line build and cut-out tracer |
 
-Priority order: site accuracy, dimensional consistency, CAD editability, presentation quality.
+## Command line (optional)
 
-## Notes
+With [Node.js](https://nodejs.org) installed:
 
-- The output folders mirror the `Street_Section_and_Plan/` structure in section 13 of the brief; this repository root takes the place of that folder. `08_Rendered_Section` is an addition for the presentation render.
-- Map data used for checks and the Gallery height: (c) OpenStreetMap contributors (ODbL).
-- DWG files are added only when a genuine DWG export has been made and checked.
-- CAD, PDF, image and spreadsheet files are treated as binary. If they grow large, consider Git LFS.
-- Google Earth imagery and site photographs may carry licensing or privacy limits. Check these before making the repository public.
+```
+node tools/build.js examples/collector_street/site.json my_output
+```
+
+## Tested
+
+The DXF files made from both examples and the blank template were opened in AutoCAD 2026 (core console) and audited with no errors, and edited dimensions kept their format. GDAL (used by QGIS) also reads the example DXF. The page was tested in Microsoft Edge (Chromium). Other browsers and CAD programs have not been tested; please report problems as an issue.
+
+## Licence and credits
+
+- Code (`app/*.js`, `app/index.html`, `index.html`, `tools/`, scripts): [MIT](LICENSE).
+- Documents, templates, example site files and drawings: [CC BY 4.0](LICENSE-CC-BY-4.0.md). Credit "Street Section and Plan, saipuneethdamarla".
+- People, trees and vehicles are traced from AI-generated cut-outs: see [the entourage note](app/ENTOURAGE.md) before commercial use.
+- The Parliament Place example uses map data (c) OpenStreetMap contributors ([ODbL](https://www.openstreetmap.org/copyright)), which keeps its own licence. Site photographs and map imagery are not included.
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).

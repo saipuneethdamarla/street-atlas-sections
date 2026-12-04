@@ -1,25 +1,25 @@
 Layer,Drawing content
-A-BUILDING,Building outlines and massing
-A-FACADE,Building facade details
-A-SETBACK,Building setbacks
-A-FLOOR,Floor divisions and levels
-R-ROAD,Carriageway
-R-LANE,Lane markings
-R-KERB,Kerbs and road edges
-P-SIDEWALK,Pedestrian pathways
-P-CYCLE,Cycle tracks
-L-GREEN,Green belts
-L-TREE,Trees and canopies
-L-SHRUB,Shrubs and planting
-L-BARRIER,Bush barriers
-U-FURNITURE,Street furniture
-U-UTILITY,Utilities and streetlights
-V-VEHICLE,Vehicles
-V-HUMAN,Pedestrians
+A-BUILDING,Buildings and cut walls
+A-FACADE,Facade details
+A-FLOOR,Floor lines
+A-HATCH,Solid colour fills
+A-SETBACK,Zone guide lines and legend boxes
 A-DIM,Dimensions
-A-TEXT,Annotations and labels
-A-HATCH,Surface hatches
-A-SECTION,Section references
-A-TEXT-W,White lettering on sheet bands
+A-TEXT,Annotations
+A-TEXT-W,White lettering on bands
 A-TEXT-G,Grey sheet lettering
-A-TITLE,Sheet titles
+A-TITLE,Titles, frame and north arrow
+A-SECTION,Section line and break marks
+R-ROAD,Road, parking and bus lane surfaces
+R-LANE,Lane markings
+R-KERB,Kerbs and ground line
+P-SIDEWALK,Pedestrian surfaces and paving
+P-CYCLE,Cycle tracks
+L-GREEN,Planting areas
+L-TREE,Trees
+L-SHRUB,Shrubs and grass
+L-WATER,Water
+U-FURNITURE,Street furniture
+U-UTILITY,Streetlights, signals and hydrants
+V-VEHICLE,Vehicles and cyclists
+V-HUMAN,People

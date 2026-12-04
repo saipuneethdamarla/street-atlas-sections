@@ -14,3 +14,6 @@ desktop.ini
 00_Inputs/**
 !00_Inputs/*/
 !00_Inputs/**/README.md
+# local command line output
+my_output/
+output_local/

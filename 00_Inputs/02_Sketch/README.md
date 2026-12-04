@@ -1,5 +1,5 @@
 # 02_Sketch
 
-Hand-drawn section sketch. Primary reference for the intended spatial arrangement.
+Your own field sketches.
 
-Keep originals unchanged.
+Keep originals unchanged. Files placed here are ignored by Git, so they are not published.

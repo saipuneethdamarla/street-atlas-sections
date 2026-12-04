@@ -1,5 +1,5 @@
 # 01_Google_Earth
 
-Google Earth satellite image with the yellow section line. This line is the primary reference for the section cut.
+Map or satellite image showing where the section is cut. Check the provider's terms before publishing it.
 
-Keep originals unchanged.
+Keep originals unchanged. Files placed here are ignored by Git, so they are not published.

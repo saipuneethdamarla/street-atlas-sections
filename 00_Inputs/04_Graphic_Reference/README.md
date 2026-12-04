@@ -1,5 +1,5 @@
 # 04_Graphic_Reference
 
-Reference drawing for composition and drafting style only. Do not copy its dimensions.
+Drawings used only as a guide to layout and drafting style. Do not copy their dimensions.
 
-Keep originals unchanged.
+Keep originals unchanged. Files placed here are ignored by Git, so they are not published.

@@ -1,0 +1,57 @@
+{
+  "_help": "Replace every value with your own site information. See docs/guide.md. Widths and heights are in metres.",
+  "title": "My Street",
+  "location": "",
+  "view": "looking north",
+  "author": "",
+  "date": "",
+  "sheet": {
+    "scale": "auto",
+    "paper": "auto",
+    "orientation": "auto",
+    "dimensions": "mm"
+  },
+  "zones": [
+    {
+      "name": "Footpath",
+      "type": "footpath",
+      "width": 2.0,
+      "class": "C",
+      "use": "Walking"
+    },
+    {
+      "name": "Carriageway",
+      "type": "carriageway",
+      "width": 6.0,
+      "class": "C",
+      "lanes": 2,
+      "use": "Two lanes"
+    },
+    {
+      "name": "Footpath",
+      "type": "footpath",
+      "width": 2.0,
+      "class": "C",
+      "use": "Walking"
+    }
+  ],
+  "buildings": {
+    "left": {
+      "name": "Left building",
+      "height": null,
+      "depth": 5
+    },
+    "right": {
+      "name": "Right building",
+      "height": null,
+      "depth": 5
+    }
+  },
+  "items": [],
+  "plan": {
+    "length": 20,
+    "cutAt": 10
+  },
+  "illustrate": true,
+  "notes": []
+}

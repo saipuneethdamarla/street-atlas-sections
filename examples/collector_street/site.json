@@ -1,0 +1,190 @@
+{
+  "title": "Collector Street",
+  "location": "hypothetical example",
+  "view": "looking north",
+  "sheet": {
+    "scale": "auto",
+    "paper": "auto",
+    "orientation": "auto",
+    "dimensions": "m"
+  },
+  "overall": {
+    "width": 28.0,
+    "class": "C",
+    "source": "assumed for the example"
+  },
+  "zones": [
+    {
+      "name": "Setback",
+      "type": "setback",
+      "width": 2.0,
+      "class": "C",
+      "level": 0.15,
+      "use": "Shop frontage"
+    },
+    {
+      "name": "Footpath",
+      "type": "footpath",
+      "width": 2.5,
+      "class": "C",
+      "level": 0.15,
+      "use": "Walking"
+    },
+    {
+      "name": "Cycle track",
+      "type": "cycle_track",
+      "width": 2.0,
+      "class": "C",
+      "level": 0.05,
+      "use": "Two-way cycling"
+    },
+    {
+      "name": "Planting",
+      "type": "planting",
+      "width": 1.5,
+      "class": "C",
+      "level": 0.15,
+      "use": "Trees"
+    },
+    {
+      "name": "Carriageway",
+      "type": "carriageway",
+      "width": 6.4,
+      "class": "C",
+      "lanes": 2,
+      "level": 0,
+      "use": "Two lanes"
+    },
+    {
+      "name": "Median",
+      "type": "median",
+      "width": 1.2,
+      "class": "C",
+      "level": 0.15,
+      "use": "Refuge"
+    },
+    {
+      "name": "Bus lane",
+      "type": "bus_lane",
+      "width": 3.4,
+      "class": "C",
+      "level": 0,
+      "use": "Buses"
+    },
+    {
+      "name": "Parking",
+      "type": "parking",
+      "width": 2.4,
+      "class": "C",
+      "level": 0,
+      "use": "Kerbside"
+    },
+    {
+      "name": "Footpath",
+      "type": "footpath",
+      "width": 6.4,
+      "class": "C",
+      "level": 0.15,
+      "use": "Walking and seating"
+    }
+  ],
+  "buildings": {
+    "left": {
+      "name": "Shophouses",
+      "height": null,
+      "depth": 6
+    },
+    "right": {
+      "name": "Apartment block",
+      "height": 15,
+      "class": "C",
+      "depth": 7
+    }
+  },
+  "items": [
+    {
+      "type": "person",
+      "at": 3.0,
+      "variant": "family"
+    },
+    {
+      "type": "cyclist",
+      "at": 4.9
+    },
+    {
+      "type": "cyclist",
+      "at": 6.0,
+      "variant": "front",
+      "along": 14
+    },
+    {
+      "type": "tree",
+      "at": 7.25,
+      "variant": "frangipani",
+      "height": 4.5,
+      "spacing": 8,
+      "along": 2
+    },
+    {
+      "type": "car",
+      "at": 9.6,
+      "variant": "front"
+    },
+    {
+      "type": "car",
+      "at": 12.8,
+      "along": 6
+    },
+    {
+      "type": "shrub",
+      "at": 15.0
+    },
+    {
+      "type": "bus",
+      "at": 17.4
+    },
+    {
+      "type": "car",
+      "at": 20.2,
+      "variant": "suv",
+      "along": 4
+    },
+    {
+      "type": "streetlight",
+      "at": 8.2,
+      "height": 8,
+      "arm": 1.8,
+      "along": 16
+    },
+    {
+      "type": "tree",
+      "at": 22.6,
+      "variant": "raintree",
+      "height": 8,
+      "along": 10
+    },
+    {
+      "type": "bench",
+      "at": 24.0
+    },
+    {
+      "type": "person",
+      "at": 25.4,
+      "variant": "standing"
+    },
+    {
+      "type": "bollard",
+      "at": 21.8,
+      "spacing": 2.5,
+      "along": 1
+    }
+  ],
+  "plan": {
+    "length": 24,
+    "cutAt": 10,
+    "north": 0
+  },
+  "notes": [
+    "Hypothetical street used to show the tool. None of the values describe a real place."
+  ]
+}

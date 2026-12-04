@@ -1,5 +1,5 @@
 # 03_Site_Photos
 
-Original site photographs. Number them consistently with the photograph register.
+Your site photographs. Number them to match the photograph register.
 
-Keep originals unchanged.
+Keep originals unchanged. Files placed here are ignored by Git, so they are not published.
