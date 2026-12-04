@@ -232,7 +232,8 @@ function render() {
   $("printimg").src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   $("printimg").style.width = w + "mm"; $("printimg").style.height = (h - 0.5) + "mm";
   $("page").textContent = `@page { size: ${w}mm ${h}mm; margin: 0; } @media print { body { margin: 0; } }`;
-  $("info").textContent = `${result.paper} (${w} × ${h} mm) at 1:${result.scale}. DXF is drawn in metres. For PDF choose "Save as PDF", margins none, scale 100%. To print on a standard sheet, choose it under Paper.`;
+  const size = `${w} × ${h} mm`, sheetName = SS.PAPERS[result.paper] ? `${result.paper} (${size})` : size;   // a fitted sheet has no paper name
+  $("info").textContent = `${sheetName} at 1:${result.scale}. DXF is drawn in metres. For PDF choose "Save as PDF", margins none, scale 100%. To print on a standard sheet, choose it under Paper.`;
 }
 
 const fileName = () => (String(site.title || "street").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "street");
