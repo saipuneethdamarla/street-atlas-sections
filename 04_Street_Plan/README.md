@@ -1,8 +1,8 @@
 # 04_Street_Plan
 
-Expected files (not yet produced):
+Preliminary outputs (Training 01):
 
-- `Street_Plan.dxf`
-- `Street_Plan.dwg`
-- `Street_Plan.svg`
-- `Street_Plan.pdf`
+- [Street_Plan.dwg](Street_Plan.dwg)
+- [Street_Plan.dxf](Street_Plan.dxf)
+- [Street_Plan.pdf](Street_Plan.pdf)
+- [Street_Plan.svg](Street_Plan.svg)

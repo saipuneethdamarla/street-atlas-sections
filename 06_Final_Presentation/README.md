@@ -1,6 +1,6 @@
 # 06_Final_Presentation
 
-Expected files (not yet produced):
+Preliminary outputs (Training 01):
 
-- `Combined_Street_Drawing.pdf`
-- `Combined_Street_Drawing.png`
+- [Combined_Street_Drawing.pdf](Combined_Street_Drawing.pdf)
+- [Combined_Street_Drawing.png](Combined_Street_Drawing.png)

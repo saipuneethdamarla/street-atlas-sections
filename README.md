@@ -6,30 +6,40 @@ The full specification is in [PROJECT_BRIEF.md](PROJECT_BRIEF.md).
 
 ## Status
 
-Repository scaffold only. No site inputs have been added and no analysis or drawings have been produced.
+Preliminary trial run (Training 01: Parliament Place, Singapore). The drawings are **not a measured survey**: no dimension is class A (verified).
 
-## Inputs needed
+![Combined street section and plan](06_Final_Presentation/Combined_Street_Drawing.png)
 
-| Folder | Content |
-|---|---|
-| [00_Inputs/01_Google_Earth](00_Inputs/01_Google_Earth) | Satellite image with the yellow section line |
-| [00_Inputs/02_Sketch](00_Inputs/02_Sketch) | Hand-drawn section sketch |
-| [00_Inputs/03_Site_Photos](00_Inputs/03_Site_Photos) | Site photographs along the study street |
-| [00_Inputs/04_Graphic_Reference](00_Inputs/04_Graphic_Reference) | Combined section and plan reference drawing |
+- [Combined sheet (PDF, 1:100 at A1)](06_Final_Presentation/Combined_Street_Drawing.pdf)
+- [Master CAD](02_CAD_Master), [section](03_Street_Section), [plan](04_Street_Plan)
+- [Dimensional schedule and legend](05_Dimensions_and_Legend)
+- [Site interpretation report and photograph register](01_Reference_Analysis)
 
-Original input files are never modified or overwritten.
+Open points:
+
+- Drawn width is 21.5 m (hand sketch); OpenStreetMap outlines give about 19.3 m.
+- The 5 m carriageway conflicts with a two-lane map tag nearby.
+- Furniture, planting, storey levels and positions along the street are assumed.
+- Facades are simplified; the plan is a 30 m strip without the road junction.
+- No graphic reference sheet was supplied, and Singapore (LTA) standards have not been consulted.
+
+## Inputs
+
+Original input files (satellite image, sketch, photographs, reference drawing) are kept outside this repository. The folders under `00_Inputs` hold descriptions only, and `.gitignore` blocks other files there.
 
 ## Workflow
 
-| Stage | Work | Output folder | Done |
-|---|---|---|---|
-| 01 | Reference analysis | `01_Reference_Analysis` | [ ] |
-| 02 | Dimensional assessment | `05_Dimensions_and_Legend` | [ ] |
-| 03 | Initial section and plan | `03_Street_Section`, `04_Street_Plan` | [ ] |
-| 04 | Section and plan coordination | `02_CAD_Master` | [ ] |
-| 05 | CAD development | `02_CAD_Master`, `03_Street_Section`, `04_Street_Plan` | [ ] |
-| 06 | Validation | all | [ ] |
-| 07 | Final delivery | `06_Final_Presentation` | [ ] |
+| Stage | Work | Status |
+|---|---|---|
+| 01 | Reference analysis | Preliminary |
+| 02 | Dimensional assessment | Preliminary, unmeasured |
+| 03 | Initial section and plan | Preliminary |
+| 04 | Section and plan coordination | Done for the current geometry |
+| 05 | CAD development | DWG, DXF, SVG, PDF produced |
+| 06 | Validation | DWG and DXF reopened in AutoCAD core console; site accuracy not verified |
+| 07 | Final delivery | Not final |
+
+[Source scripts](07_Source_Scripts) are included for reference.
 
 ## Conventions
 
@@ -43,6 +53,7 @@ Priority order: site accuracy, dimensional consistency, CAD editability, present
 ## Notes
 
 - The output folders mirror the `Street_Section_and_Plan/` structure in section 13 of the brief; this repository root takes the place of that folder.
+- Map data used for checks and the Gallery height: (c) OpenStreetMap contributors (ODbL).
 - DWG files are added only when a genuine DWG export has been made and checked.
 - CAD, PDF, image and spreadsheet files are treated as binary. If they grow large, consider Git LFS.
 - Google Earth imagery and site photographs may carry licensing or privacy limits. Check these before making the repository public.

@@ -10,3 +10,7 @@ plot.log
 Thumbs.db
 desktop.ini
 .DS_Store
+# Original input files are never committed
+00_Inputs/**
+!00_Inputs/*/
+!00_Inputs/**/README.md
