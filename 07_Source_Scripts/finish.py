@@ -23,8 +23,9 @@ for name, val, note in (
     ("Kerb height", g.KH, ""), ("Kerb width", g.KW, ""), ("Verge tree height", g.TREE_H, "Judged against facade in photograph"),
     ("Verge tree canopy diameter", g.TREE_D, ""), ("Bus shelter roof span across street", round(g.SH_X1 - g.SH_X0, 2), "Proportioned from sketch"),
     ("Bus shelter length along street", g.SH_Z1 - g.SH_Z0, ""), ("Bus shelter height", g.SH_H, ""),
-    ("Streetlight height", g.LAMP_H, ""), ("Streetlight arm length", g.LAMP_ARM, ""), ("Bollard height", g.BOL_H, "Spacing drawn at 1.8 m"),
-    ("Fence height", g.FENCE_H, "Seen in photographs; position at cut unconfirmed"), ("Building depth shown", g.BW, "Section: truncated with break line. Plan: drawing extent only"),
+    ("Streetlight height", g.LAMP_H, "Tapered pole, straight arm, flat head: drawn by eye from site photo; size not measured"), ("Streetlight arm length", g.LAMP_ARM, ""),
+    ("Bus height", g.ENT["vehfront_bus"]["h"], "Illustrative vehicle, not surveyed"), ("Bus length (plan)", g.BUS_L, "Illustrative"), ("Bus body width (plan)", g.BUS_W, "Illustrative"), ("Bollard height", g.BOL_H, "Spacing drawn at 1.8 m"),
+    ("Fence height", g.FENCE_H, "White railing on low plinth wall; position at cut unconfirmed"), ("Building depth shown", g.BW, "Section: truncated with break line. Plan: drawing extent only"),
     ("Plan length along street", g.PLAN_L, "Drawing extent")):
     r(name, val, "m", "No measurement available", "Provisional value", "C", note)
 r("Building storey and facade levels", "see drawing", "m", "Photographs", "Proportioned visually", "C", "Replace with measured elevations")
@@ -53,8 +54,8 @@ swap("<h2>6. Missing information</h2>", """<h2>6. Decisions and drawing basis</h
 <ul><li>User decisions: use sketch widths (3.4 / 3.6 / 5.0 / 9.5 m, total 21.5 m); green buffer 3.6 m; left building 12 m and Gallery 25 m; no graphic reference sheet, so the layout follows the written brief.</li>
 <li>These decisions fix what is drawn. They do not make the values verified: all remain class B.</li>
 <li>Furniture, planting, vehicles, people, storey levels, kerbs and positions along the street are class C. The right-hand 9.5 m zone is subdivided provisionally.</li>
-<li>The plan is a straight 30 m strip about the cut; the St Andrew's Road junction, crossings, signals, street-name sign, palms and hedges near the corner are not drawn. No cycle track, bush barrier, median or parking bay is drawn.</li>
-<li>Facades are simplified profiles, not measured elevations; the Gallery dome is not at the cut and is not drawn.</li></ul>
+<li>The plan is a straight 30 m strip about the cut; the St Andrew's Road junction, crossings, street-name sign, palms and hedges near the corner are not drawn. One traffic signal pole, bus stop plates, a kerb post and a fire hydrant seen near the cut are drawn as class C. No cycle track, bush barrier, median or parking bay is drawn.</li>
+<li>Section A-A shows cut facade profiles with the mouldings, balconettes, cornices and banners seen in the photographs. Drawing 03 shows facade bays face-on for character. Both are drawn by eye (class C), not measured elevations; bay order and widths are composed. The Gallery dome and colonnade face St Andrew's Road and are not drawn.</li><li>People, tree, planting, bus and motorcycle in the section are traced as editable vector blocks from AI-generated cut-outs in the Architectural_Section_Rendering repository, in its flat muted style; the streetlight, traffic signal and street details are drawn by eye from the site photographs. Plan symbols are drawn to match, as that repository has no top views. The bus and motorcycle are illustrative.</li></ul>
 <h2>7. Missing information</h2>""")
 swap("Graphic reference sheet; measured section length;", "Graphic reference sheet (not supplied); measured section length;")
 swap("<h2>7. Limitations and sources</h2>", "<h2>8. Limitations and sources</h2>")

@@ -2,9 +2,7 @@
 
 Preliminary outputs (Training 01):
 
-- [Combined_Street_Drawing.dwg](Combined_Street_Drawing.dwg)
-- [Combined_Street_Drawing.dxf](Combined_Street_Drawing.dxf)
-- [Combined_Street_Drawing.pdf](Combined_Street_Drawing.pdf)
-- [Combined_Street_Drawing.png](Combined_Street_Drawing.png)
-
-The DWG and DXF are the editable master drawing (the same content as in `02_CAD_Master`).
+- Sheet 01, section and plan: [DWG](Sheet_01_Section_and_Plan.dwg), [DXF](Sheet_01_Section_and_Plan.dxf), [PDF](Sheet_01_Section_and_Plan.pdf), [SVG](Sheet_01_Section_and_Plan.svg), [PNG](Sheet_01_Section_and_Plan.png)
+- Sheet 02, building character: [DWG](Sheet_02_Building_Character.dwg), [DXF](Sheet_02_Building_Character.dxf), [PDF](Sheet_02_Building_Character.pdf), [SVG](Sheet_02_Building_Character.svg), [PNG](Sheet_02_Building_Character.png)
+- [Rendered_Street_Section.png](Rendered_Street_Section.png): presentation render, not a CAD drawing
+- [superseded](superseded): earlier combined sheets, replaced by Sheets 01 and 02

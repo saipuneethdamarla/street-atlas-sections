@@ -33,7 +33,7 @@ foreach ($f in Get-ChildItem $b -File | Where-Object Extension -in '.dwg','.dxf'
   $audit = $l | Where-Object { $_ -match 'Total errors found' } | Select-Object -First 1
   "$($f.Name): entities=$total $($l | Where-Object { $_ -match '^(LAYERS|UNITS)\|' }) audit=[$audit]"
 }
-foreach ($n in 'Street_Section_and_Plan_Master','Street_Section','Street_Plan') { "$n DWG/DXF per-layer counts match: $($res["$n.dwg"] -ne '' -and $res["$n.dwg"] -eq $res["$n.dxf"])" }
+foreach ($n in 'Street_Section_and_Plan_Master','Street_Section','Street_Plan','Facade_Character','Sheet_01_Section_and_Plan','Sheet_02_Building_Character') { "$n DWG/DXF per-layer counts match: $($res["$n.dwg"] -ne '' -and $res["$n.dwg"] -eq $res["$n.dxf"])" }
 "master layers used:"; $res['Street_Section_and_Plan_Master.dwg'] -replace 'COUNT\|',''
 Add-Type -AssemblyName System.Drawing
 $i = [Drawing.Image]::FromFile("$bf\Combined_Street_Drawing.png"); "png $($i.Width)x$($i.Height)"

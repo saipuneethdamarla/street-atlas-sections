@@ -20,3 +20,6 @@ A-DIM,Dimensions
 A-TEXT,Annotations and labels
 A-HATCH,Surface hatches
 A-SECTION,Section references
+A-TEXT-W,White lettering on sheet bands
+A-TEXT-G,Grey sheet lettering
+A-TITLE,Sheet titles
