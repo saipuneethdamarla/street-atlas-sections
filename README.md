@@ -1,8 +1,8 @@
-# Street Section and Plan
+# Street Atlas Sections
 
 A free tool for urban design studies: enter the measurements of any street and get a **section on top, a plan below and dimensions at the bottom**, as editable CAD and print-ready files.
 
-**[Open the tool in your browser](https://saipuneethdamarla.github.io/street-section-plan-cad/app/)**
+**[Open the tool in your browser](https://saipuneethdamarla.github.io/street-atlas-sections/app/)**
 
 To work offline, download this repository (Code > Download ZIP), unzip it and open `app/index.html`. There is nothing to install, and no site data is uploaded.
 
@@ -71,7 +71,7 @@ The DXF files made from both examples and the blank template were opened in Auto
 ## Licence and credits
 
 - Code (`app/*.js`, `app/index.html`, `index.html`, `tools/`, scripts): [MIT](LICENSE).
-- Documents, templates, example site files and drawings: [CC BY 4.0](LICENSE-CC-BY-4.0.md). Credit "Street Section and Plan, saipuneethdamarla".
+- Documents, templates, example site files and drawings: [CC BY 4.0](LICENSE-CC-BY-4.0.md). Credit "Street Atlas Sections, saipuneethdamarla".
 - Section people, trees and vehicles are traced from AI-generated cut-outs; the plan symbols are drawn by the tool: see [the entourage note](app/ENTOURAGE.md) before commercial use.
 - The Parliament Place example uses map data (c) OpenStreetMap contributors ([ODbL](https://www.openstreetmap.org/copyright)), which keeps its own licence. Site photographs and map imagery are not included.
 

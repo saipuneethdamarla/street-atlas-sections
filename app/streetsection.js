@@ -1,4 +1,4 @@
-/* Street Section and Plan: turns one site description (see templates/site_template.json) into a
+/* Street Atlas Sections: turns one site description (see templates/site_template.json) into a
  * section + plan sheet (SVG, DXF), a dimensional schedule (CSV) and a checking report.
  * Runs in the browser or in Node. No dependencies. MIT licence.
  * Geometry is in metres; sheet sizes are given in paper millimetres and scaled. */

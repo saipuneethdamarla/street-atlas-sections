@@ -1,4 +1,4 @@
-/* Plan (top view) symbols for Street Section and Plan, coloured to match the section entourage.
+/* Plan (top view) symbols for Street Atlas Sections, coloured to match the section entourage.
  * They are drawn by this code, not traced from images. MIT licence.
  * Each symbol is a list of flat regions in metres, centred on its position, with its front towards +y.
  * Trees and planting are drawn at unit radius. */

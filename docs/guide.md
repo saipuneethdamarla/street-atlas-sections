@@ -24,7 +24,7 @@ Class A needs a source. Never present an estimate as a measurement. Check the te
 
 ## 4. Enter the site
 
-Open [the tool](https://saipuneethdamarla.github.io/street-section-plan-cad/app/) (or `app/index.html` from a download), choose **Blank template** and **Load**.
+Open [the tool](https://saipuneethdamarla.github.io/street-atlas-sections/app/) (or `app/index.html` from a download), choose **Blank template** and **Load**.
 
 | Part | What to enter |
 |---|---|
