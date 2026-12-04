@@ -11,6 +11,7 @@ Preliminary trial run (Training 01: Parliament Place, Singapore). The drawings a
 ![Combined street section and plan](06_Final_Presentation/Combined_Street_Drawing.png)
 
 - [Combined sheet (PDF, 1:100 at A1)](06_Final_Presentation/Combined_Street_Drawing.pdf)
+- Combined CAD drawing: [DWG](06_Final_Presentation/Combined_Street_Drawing.dwg), [DXF](06_Final_Presentation/Combined_Street_Drawing.dxf)
 - [Master CAD](02_CAD_Master), [section](03_Street_Section), [plan](04_Street_Plan)
 - [Dimensional schedule and legend](05_Dimensions_and_Legend)
 - [Site interpretation report and photograph register](01_Reference_Analysis)
