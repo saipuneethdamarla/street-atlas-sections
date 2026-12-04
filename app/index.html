@@ -82,6 +82,7 @@
 <div id="printout"><img id="printimg" alt=""></div>
 <script src="dxf.js"></script>
 <script src="entourage.js"></script>
+<script src="plansymbols.js"></script>
 <script src="streetsection.js"></script>
 <script src="examples.js"></script>
 <script>
@@ -201,9 +202,9 @@ function build() {
     group("sheet", "Plan, sheet and notes", false,
       row(field("Plan length (m)", site.plan, "length", { number: true, hint: "20" }), field("Section line at (m)", site.plan, "cutAt", { number: true, hint: "middle" }),
         field("North, degrees from plan top", site.plan, "north", { number: true }),
-        field("Scale 1:", site.sheet, "scale", { options: ["auto", "50", "100", "200", "250", "500", "1000"], numeric: true }),
-        field("Paper", site.sheet, "paper", { options: ["auto"].concat(Object.keys(SS.PAPERS)) }),
-        field("Orientation", site.sheet, "orientation", { options: ["auto", "portrait", "landscape"] }),
+        field("Scale 1:", site.sheet, "scale", { options: ["auto", "50", "75", "100", "125", "150", "200", "250", "500", "750", "1000"], numeric: true }),
+        field("Paper (auto fits the street)", site.sheet, "paper", { options: ["auto"].concat(Object.keys(SS.PAPERS)) }),
+        field("Orientation (named paper)", site.sheet, "orientation", { options: ["auto", "portrait", "landscape"] }),
         field("Dimensions in", site.sheet, "dimensions", { options: ["mm", "m"] })),
       el("label", {}, "Notes, one per line", notes)));
 }
@@ -231,7 +232,7 @@ function render() {
   $("printimg").src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   $("printimg").style.width = w + "mm"; $("printimg").style.height = (h - 0.5) + "mm";
   $("page").textContent = `@page { size: ${w}mm ${h}mm; margin: 0; } @media print { body { margin: 0; } }`;
-  $("info").textContent = `${result.paper} (${w} × ${h} mm) at 1:${result.scale}. DXF is drawn in metres. For PDF choose "Save as PDF", margins none, scale 100%.`;
+  $("info").textContent = `${result.paper} (${w} × ${h} mm) at 1:${result.scale}. DXF is drawn in metres. For PDF choose "Save as PDF", margins none, scale 100%. To print on a standard sheet, choose it under Paper.`;
 }
 
 const fileName = () => (String(site.title || "street").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "street");

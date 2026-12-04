@@ -1,6 +1,6 @@
 # Checking report: Parliament Place
 
-Sheet: A1 (594 x 841 mm) at 1:100
+Sheet: 841 x 975 mm (841 x 975 mm) at 1:75
 
 ## Warnings
 

@@ -61,7 +61,14 @@ Download the checking report and submit it with your drawing.
 
 ## 7. Outputs
 
-- **DXF:** model units are metres. It opens at full size; the sheet frame matches the paper and scale shown under Download. Plot at that scale (1:100 at A1 means 10 mm on paper = 1 drawing unit). Dimensions are real dimension entities, so they can be edited.
+**Sheet layout:** section on top, plan below on the same width axis, dimensions under the plan, legend, notes and scale in a right column.
+
+- **Paper `auto`** (the default) makes a sheet 841 mm wide (the long side of A1) whose height follows the content, so the street fills the page. The title block states the size and scale.
+- **A named paper** (A0 to A4 in the list) gives a standard sheet. With orientation `auto`, the tool uses whichever of landscape or portrait allows the larger drawing. A narrow street between tall buildings then occupies less of the page.
+- A shorter plan length gives a lower, wider sheet.
+- Buildings are drawn out towards the sheet edges for context; that extent is not a measurement and the sheet says so.
+
+- **DXF:** model units are metres. It opens at full size; the sheet is laid out for the paper size and scale shown under Download. Plot at that scale (at 1:100, 1 drawing unit = 10 mm on paper). Dimensions are real dimension entities, so they can be edited.
 - **PDF:** choose Print / PDF, then "Save as PDF" with margins none and scale 100%.
 - **PNG:** about 150 to 200 dpi.
 - **CSV:** opens in any spreadsheet program.
@@ -72,7 +79,7 @@ For a design proposal, keep two site files, for example `my-street-existing.json
 
 ## Site file reference
 
-See [templates/site_template.json](../templates/site_template.json). Zone types: footpath, plaza, shared, bus_stop, planting, verge, median, cycle_track, carriageway, bus_lane, parking, water, setback. Item types: tree, shrub, grass, person, seated, cyclist, car, van, bus, motorcycle, streetlight, bollard, bench, shelter, signal, hydrant.
+See [templates/site_template.json](../templates/site_template.json). In `sheet`, set `"bottomDimensions": false` to leave out the dimension strings under the plan, or `"fill": false` to draw buildings only to their entered depth. Zone types: footpath, plaza, shared, bus_stop, planting, verge, median, cycle_track, carriageway, bus_lane, parking, water, setback. Item types: tree, shrub, grass, person, seated, cyclist, car, van, bus, motorcycle, streetlight, bollard, bench, shelter, signal, hydrant.
 
 ## Limits
 

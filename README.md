@@ -6,7 +6,9 @@ A free tool for urban design studies: enter the measurements of any street and g
 
 To work offline, download this repository (Code > Download ZIP), unzip it and open `app/index.html`. There is nothing to install, and no site data is uploaded.
 
-![Example sheet](examples/parliament_place/output/sheet.png)
+![Reference sheet of a hypothetical collector street: section on top, plan below](examples/collector_street/output/sheet.png)
+
+*Reference example: a **hypothetical** collector street made to show the sheet layout and zone types. None of its values describe a real place.* Files: [site file](examples/collector_street/site.json), [outputs](examples/collector_street/output).
 
 ## What you get
 
@@ -40,8 +42,8 @@ The full walk-through is in the [user guide](docs/guide.md).
 
 | Example | Files |
 |---|---|
+| Collector street (hypothetical reference, shown above) | [site file](examples/collector_street/site.json), [outputs](examples/collector_street/output) |
 | Parliament Place, Singapore (preliminary; not a measured survey) | [site file](examples/parliament_place/site.json), [outputs](examples/parliament_place/output), [hand-built case study](examples/parliament_place/case_study) |
-| Collector street (hypothetical, to show more zone types) | [site file](examples/collector_street/site.json), [outputs](examples/collector_street/output) |
 
 ## Repository layout
 
@@ -70,7 +72,7 @@ The DXF files made from both examples and the blank template were opened in Auto
 
 - Code (`app/*.js`, `app/index.html`, `index.html`, `tools/`, scripts): [MIT](LICENSE).
 - Documents, templates, example site files and drawings: [CC BY 4.0](LICENSE-CC-BY-4.0.md). Credit "Street Section and Plan, saipuneethdamarla".
-- People, trees and vehicles are traced from AI-generated cut-outs: see [the entourage note](app/ENTOURAGE.md) before commercial use.
+- Section people, trees and vehicles are traced from AI-generated cut-outs; the plan symbols are drawn by the tool: see [the entourage note](app/ENTOURAGE.md) before commercial use.
 - The Parliament Place example uses map data (c) OpenStreetMap contributors ([ODbL](https://www.openstreetmap.org/copyright)), which keeps its own licence. Site photographs and map imagery are not included.
 
 Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -7,6 +7,7 @@
   const isNode = typeof module !== "undefined" && module.exports;
   const DXF = isNode ? require("./dxf.js") : root.SSDXF;
   const ART = () => (isNode ? require("./entourage.js") : root.SS_ENTOURAGE) || {};
+  const PLAN = isNode ? require("./plansymbols.js") : root.SSPLAN;
 
   // ------------------------------------------------------------------ vocabulary
   const C = {
@@ -165,7 +166,47 @@
       d.entities.push({ t: "insert", layer, name: block, p: [x, y], sx: mirror ? -s : s, sy: s, rot: 0 });
       return true;
     };
+    // a top-view symbol; one that crosses the plan edge (window = [yMin, yMax]) is trimmed and drawn as loose regions
+    d.symbol = (name, layer, x, y, sx, sy, rot, window) => {
+      const s = PLAN.symbol(name);
+      if (!s) return false;
+      const a = rot * Math.PI / 180, c = Math.cos(a), n = Math.sin(a);
+      const place = ([u, v]) => [x + u * sx * c - v * sy * n, y + u * sx * n + v * sy * c];
+      const [u0, v0, u1, v1] = s.bounds;
+      const ys = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map((q) => place(q)[1]);
+      if (window && (Math.min(...ys) < window[0] || Math.max(...ys) > window[1])) {
+        s.polys.forEach((q) => {
+          const ring = trim(q.rings[0].map(place), window);
+          if (ring.length > 2) d.entities.push({ t: "fill", layer, rings: [ring], color: q.c });
+        });
+        s.edges.forEach((e) => {
+          const ring = trim(e.map(place), window);
+          if (ring.length > 2) d.entities.push({ t: "poly", layer, pts: ring, closed: true, color: s.edge, hair: true });
+        });
+        return true;
+      }
+      const block = "SS_PLAN_" + name.toUpperCase();
+      if (!d.blocks[block]) {
+        const fills = s.polys.map((q) => ({ t: "fill", layer: "0", rings: q.rings, color: q.c }));
+        const lines = s.edges.map((e) => ({ t: "poly", layer: "0", pts: e, closed: true, color: s.edge, hair: true }));
+        d.blocks[block] = s.under ? lines.concat(fills) : fills.concat(lines);
+      }
+      d.entities.push({ t: "insert", layer, name: block, p: [x, y], sx, sy, rot });
+      return true;
+    };
     return d;
+  }
+  function trim(ring, [low, high]) {          // keeps the part of a region between two horizontal lines
+    const half = (pts, y, keep) => {
+      const out = [];
+      pts.forEach((q, i) => {
+        const r = pts[(i + 1) % pts.length], a = keep(q[1]), b = keep(r[1]);
+        if (a) out.push(q);
+        if (a !== b) out.push([q[0] + (r[0] - q[0]) * (y - q[1]) / (r[1] - q[1]), y]);
+      });
+      return out;
+    };
+    return half(half(ring, low, (v) => v >= low), high, (v) => v <= high);
   }
 
   const textWidth = (s, h, caps) => String(s).length * h * (caps ? 0.98 : 0.8);
@@ -255,15 +296,15 @@
     }
   }
 
-  function building(d, m, b, mm) {
+  /* All sheet positions below are "reference pixels": the house sheet is 2000 px along its long side. */
+  function building(d, m, b, P) {
     const back = b.face - b.dir * b.depth, x0 = Math.min(back, b.face), x1 = Math.max(back, b.face), H = b.drawH;
     const label = (b.name || (b.side === "left" ? "Building, left" : "Building, right")).toUpperCase();
+    const solid = Math.min(num(b.wall) ? b.wall : 0.5, b.depth);
     if (!b.known) {
       d.rect("A-BUILDING", x0, 0, x1, H, null, { dashed: true });
-      const lines = wrap("HEIGHT NOT KNOWN", mm(2.2), b.depth - mm(2));
-      lines.forEach((s, i) => d.text("A-TEXT", [(x0 + x1) / 2, H * 0.4 - i * mm(3.4)], mm(2.2), s));
     } else if (b.profile && b.profile.length > 1) {
-      const wall = num(b.wall) ? b.wall : 0.5, inner = b.face - b.dir * wall;
+      const inner = b.face - b.dir * solid;
       d.rect("A-BUILDING", Math.min(back, inner), 0, Math.max(back, inner), H, C.mass);
       const pts = [[inner, 0]].concat(b.profile.map(([o, y]) => [b.face + b.dir * o, Math.max(0, Math.min(H, y))]), [[inner, H]]);
       d.poly("A-BUILDING", pts, true, C.cut);
@@ -271,23 +312,27 @@
       d.rect("A-BUILDING", x0, 0, x1, H, C.mass);
       d.rect("A-BUILDING", Math.min(b.face, b.face - b.dir * 0.3), 0, Math.max(b.face, b.face - b.dir * 0.3), H, C.cut);
     }
-    (b.floors || []).filter((y) => num(y) && y > 0 && y < H).forEach((y) => d.line("A-FLOOR", [x0, y], [x1 - 0.001, y]));
-    // break line on the cut-off back edge
-    const q = mm(2);
-    d.poly("A-SECTION", [[back, H * 0.55 + 2 * q], [back, H * 0.55 + q], [back - q, H * 0.55 + q / 2], [back + q, H * 0.55 - q / 2], [back, H * 0.55 - q], [back, H * 0.55 - 2 * q]], false);
-    const lines = wrap(label, mm(2.6), b.depth - mm(2)), top = b.known ? H * 0.45 : H * 0.7;
-    lines.forEach((s, i) => d.text("A-TEXT", [(x0 + x1) / 2, top - i * mm(3.8)], mm(2.6), s));
-    if (!b.profile && b.known) wrap("massing only", mm(1.8), b.depth - mm(1)).forEach((s, i) => d.text("A-TEXT", [(x0 + x1) / 2, top - lines.length * mm(3.8) - mm(1) - i * mm(2.8)], mm(1.8), s));
+    (b.floors || []).filter((y) => num(y) && y > 0 && y < H).forEach((y) => d.line("A-FLOOR", [x0, y], [b.face - b.dir * solid, y]));
+    // break line where the drawing cuts the building off
+    const q = P(12), mid = H * 0.62;
+    d.poly("A-BUILDING", [[back, -P(20)], [back, mid - q], [back + q, mid - q / 3], [back - q, mid + q / 3], [back, mid + q], [back, H + P(32)]], false);
+    const cx = (back + b.face) / 2 + b.dir * b.depth * 0.08, room = b.depth * 0.62;
+    const h = P(13), lines = wrap(label, h, room).slice(0, 3);
+    let y = Math.max(H * 0.52, P(40)) + (lines.length - 1) * P(11);
+    lines.forEach((s) => { bandText(d, "A-TITLE", cx, y, h, s, room, true) || d.text("A-TITLE", [cx, y], h * 0.6, s, "c", 0, true); y -= P(23); });
+    const sub = !b.known ? "height not known" : !b.profile ? "massing only" : "";
+    if (sub) bandText(d, "A-TEXT-G", cx, y - P(3), P(8.5), sub, room);
     if (b.known) {
-      d.entities.push({ t: "dim", layer: "A-DIM", p1: [back, 0], p2: [back, H], at: b.dir > 0 ? back - mm(7) : back + mm(7), vertical: true, cls: b.class });
+      const x = back + b.dir * Math.min(b.depth * 0.16, P(110));
+      d.entities.push({ t: "dim", layer: "A-DIM", p1: [x, 0], p2: [x, H], at: x, vertical: true, cls: b.class });
     }
   }
 
   function bandText(d, layer, cx, y, h, s, width, bold) {
-    // fits a label into a narrow band: shrinks, then turns it upright
-    const w = textWidth(s, h, s === s.toUpperCase());
+    // fits a label into a band: draws it as is or slightly smaller, otherwise reports that it does not fit
+    const w = textWidth(s, h, /[A-Z]/.test(s) && s === s.toUpperCase());
     if (w <= width) d.text(layer, [cx, y], h, s, "c", 0, bold);
-    else if (w * 0.7 <= width) d.text(layer, [cx, y], h * width / w, s, "c", 0, bold);
+    else if (w * 0.68 <= width) d.text(layer, [cx, y], h * width / w, s, "c", 0, bold);
     else return false;
     return true;
   }
@@ -301,70 +346,90 @@
   }
 
   // ------------------------------------------------------------------ layout
-  function metrics(m, S, site) {
-    const mm = (v) => v * S / 1000;
-    const bwL = m.left ? m.left.depth : 0, bwR = m.right ? m.right.depth : 0;
-    const items = m.items.map(itemHeight);
-    const top = Math.max(3, m.left ? m.left.drawH : 0, m.right ? m.right.drawH : 0, ...items);
-    const drawW = (m.W + bwL + bwR) / S * 1000 + 36;                         // mm, with dimension space
-    const column = 78;
-    const sectionMM = top / S * 1000 + 8 + 18 + 30 + 8 + 18;
-    const planMM = m.plan.length / S * 1000 + 36;
-    return { mm, bwL, bwR, top, drawW, column, needW: drawW + column + 24, needH: 12 + 22 + 10 + sectionMM + 14 + planMM + 12 + 8 };
+  const SCALES = [50, 75, 100, 125, 150, 200, 250, 500, 750, 1000];
+  const SKY_TOP = 131, BAND = 115, TO_PLAN = 415;
+  /* "auto" paper: a sheet 841 mm wide whose height follows the content, so no space is left empty and the
+   * street, not the building context, leads the drawing. A named paper keeps its standard size. */
+  function fitSheet(m, site) {
+    const want = site.sheet || {}, dimsBelow = want.bottomDimensions !== false;
+    const u = 841 / 2000, area = [48, 2000 - 404], room = area[1] - area[0];
+    const sides = (m.left ? 3 : 0) + (m.right ? 3 : 0);
+    const make = (S) => {
+      const px = (metres) => metres * 1000 / S / u;
+      const top = Math.max(3, m.left ? m.left.drawH : 0, m.right ? m.right.drawH : 0, ...m.items.map(itemHeight));
+      const need = SKY_TOP + 24 + BAND + TO_PLAN + (dimsBelow ? 112 : 30) + px(top) + px(m.plan.length) + 30;
+      const H = Math.ceil(Math.max(need, 1200)), h = Math.ceil(H * u);
+      return { S, paper: `841 x ${h} mm`, w: 841, h, u, W: 2000, H: h / u, area, px, top, spare: h / u - need + 30, dimsBelow,
+        fits: px(m.W + sides) <= room - 120, share: px(m.W) / room };
+    };
+    if (num(want.scale)) return make(want.scale);
+    const usable = SCALES.map(make).filter((s) => s.fits && s.share <= 0.68);
+    const leading = usable.filter((s) => s.share >= 0.42);
+    return leading[leading.length - 1] || usable[0] || make(SCALES[SCALES.length - 1]);
   }
+
   function chooseSheet(m, site) {
     const want = site.sheet || {};
-    const scales = num(want.scale) ? [want.scale] : [100, 200, 250, 500, 1000];
-    const papers = has(PAPERS, want.paper) ? [want.paper] : ["A3", "A2", "A1"];
-    const turns = want.orientation === "portrait" ? [0] : want.orientation === "landscape" ? [1] : [0, 1];
-    const size = (p, t) => (t ? [PAPERS[p][1], PAPERS[p][0]] : PAPERS[p]);
-    for (const S of scales) {
-      const k = metrics(m, S, site);
-      for (const p of papers) for (const t of turns) {
-        const [w, h] = size(p, t);
-        if (k.needW <= w && k.needH <= h) return { S, paper: p, w, h, k, fits: true };
-      }
-    }
-    const S = scales[scales.length - 1], k = metrics(m, S, site), paper = has(PAPERS, want.paper) ? want.paper : "A0";
-    const t = turns.length === 1 ? turns[0] : (k.needW > k.needH ? 1 : 0), [w, h] = size(paper, t);
-    return { S, paper, w, h, k, fits: k.needW <= w && k.needH <= h };
+    if (!has(PAPERS, want.paper)) return fitSheet(m, site);
+    const paper = want.paper;
+    const dimsBelow = want.bottomDimensions !== false;
+    const make = (portrait, S) => {
+      const [a, b] = PAPERS[paper], w = portrait ? a : b, h = portrait ? b : a;
+      const u = Math.max(w, h) / 2000, W = w / u, H = h / u;     // u = mm per reference pixel
+      const area = [48, W - 404], px = (metres) => metres * 1000 / S / u;
+      const items = m.items.map(itemHeight);
+      const top = Math.max(3, m.left ? m.left.drawH : 0, m.right ? m.right.drawH : 0, ...items);
+      const spare = H - (SKY_TOP + 24 + BAND + TO_PLAN + (dimsBelow ? 112 : 30)) - px(top) - px(m.plan.length);
+      const sides = (m.left ? 3 : 0) + (m.right ? 3 : 0);
+      const fits = spare >= 0 && px(m.W + sides) <= area[1] - area[0] - 120;
+      return { S, paper, w, h, u, W, H, area, px, top, spare, fits, dimsBelow };
+    };
+    const scales = num(want.scale) ? [want.scale] : SCALES;
+    // without a stated orientation, the one that allows the larger drawing is used (landscape if equal)
+    const turns = want.orientation === "portrait" ? [true] : want.orientation === "landscape" ? [false] : [false, true];
+    for (const S of scales) for (const t of turns) { const s = make(t, S); if (s.fits) return s; }
+    return make(turns[0], scales[scales.length - 1]);
   }
 
   function sheet(site) {
     const report = check(site);
     if (report.errors.length) return { report };
-    const m = model(site), sh = chooseSheet(m, site), S = sh.S, k = sh.k, mm = k.mm;
+    const m = model(site), sh = chooseSheet(m, site), S = sh.S;
+    const P = (v) => v * sh.u * S / 1000;                          // reference pixels -> model metres
     if (!sh.fits) report.warnings.push(`The drawing does not fit ${sh.paper} at 1:${S}. Choose a larger paper or a smaller scale, or leave both on "auto".`);
+    const spare = Math.max(0, sh.spare);
     const inMM = (site.sheet || {}).dimensions !== "m";
     const fmt = (v) => (inMM ? String(Math.round(v * 1000)) : v.toFixed(2));
     const d = Draw();
-    const W = m.W, PW = mm(sh.w), PH = mm(sh.h);
-    const spare = Math.max(0, sh.w - 24 - k.column - k.drawW);
-    const x0 = -(k.bwL + mm(18) + mm(12) + mm(spare / 2));      // left paper edge
-    const topY = 0, L = x0 + mm(12), R = x0 + PW - mm(12);
-    let y = topY - mm(12);                                       // running position, paper top down
-    d.rect("A-TITLE", x0 + mm(5), topY - PH + mm(5), x0 + PW - mm(5), topY - mm(5));
+    const W = m.W;
+    const x0 = W / 2 - P((sh.area[0] + sh.area[1]) / 2);           // left paper edge: zones centred in the drawing area
+    const X = (v) => x0 + P(v), Yp = (v) => -P(v);                // reference pixel position -> model
+    const left = X(sh.area[0]), right = X(sh.area[1]);
 
-    const spare_h = Math.max(0, sh.h - (k.top / S * 1000 + m.plan.length / S * 1000 + 196));
-    // title
+    // buildings are drawn out towards the sheet edges; the extra extent is drawing, not measurement
+    let widened = false;
+    if ((site.sheet || {}).fill !== false) [m.left, m.right].forEach((b) => {
+      if (!b) return;
+      const room = (b.dir > 0 ? -left : right - W) - P(62);
+      if (room > b.depth) { b.depth = room; widened = true; }
+    });
+
+    // title block
     const title = `SECTION A-A AND PLAN - ${site.title}${site.location ? ", " + site.location : ""}`.toUpperCase();
-    const th = Math.min(mm(7), (R - L) / textWidth(title, 1, true));
-    y -= mm(9); d.text("A-TITLE", [L, y], th, title, "l", 0, true);
+    const fitH = (s, h, width) => Math.min(h, width / textWidth(s, 1, true));
+    d.text("A-TITLE", [X(69), Yp(58)], fitH(title, P(20), P(sh.area[1] - 69)), title, "l", 0, true);
     const sub = ["DRAWING 01 - SECTION A-A", "DRAWING 02 - PLAN", `ALL DIMENSIONS IN ${inMM ? "MM" : "M"}`, `1:${S} AT ${sh.paper}`]
-      .concat(site.author ? [site.author.toUpperCase()] : [], site.date ? [site.date] : []).join("  ·  ");
-    const subH = Math.min(mm(2.4), (R - L) / textWidth(sub, 1, true));
-    y -= mm(9); d.text("A-TEXT-G", [L, y], subH, sub, "l");
-    y -= mm(11); d.text("A-TITLE", [L, y], mm(3.8), "DRAWING 01 - SECTION A-A", "l", 0, true);
-    const columnTop = y;
-    y -= mm(Math.min(spare_h * 0.25, 22));
+      .concat(site.author ? [site.author.toUpperCase()] : [], site.date ? [site.date] : []).join("   ·   ");
+    d.text("A-TEXT-G", [X(69), Yp(87)], fitH(sub, P(9), P(sh.area[1] - 69)), sub, "l");
+    d.text("A-TITLE", [X(69), Yp(115)], P(12.5), "DRAWING 01 - SECTION A-A", "l", 0, true);
 
     // ---- section
-    const GY = y - mm(10) - k.top;                               // ground line
-    const left = -k.bwL - mm(16), right = W + k.bwR + mm(16);
-    for (let i = 0; i < 20; i++) {
-      const t = (i / 19) ** 0.8, c = [219, 235, 246].map((a, j) => Math.round(a + ([254, 254, 254][j] - a) * t));
-      const hh = (k.top + mm(6)) / 20;
-      d.rect(null, left, GY + hh * i, right, GY + hh * (i + 1) + mm(0.1), c);
+    const ground = SKY_TOP + 24 + spare * 0.7 + sh.px(sh.top);     // ground line, reference pixels
+    const GY = Yp(ground);
+    const skyH = P(ground - SKY_TOP);
+    for (let i = 0; i < 24; i++) {
+      const t = (i / 23) ** 0.8, c = [219, 235, 246].map((a, j) => Math.round(a + ([254, 254, 254][j] - a) * t));
+      d.rect(null, left, GY + skyH * i / 24, right, GY + skyH * (i + 1) / 24 + P(0.4), c);
     }
     const shift = (list, from) => {                              // move section geometry to the ground line
       for (let i = from; i < list.length; i++) {
@@ -377,111 +442,135 @@
       }
     };
     const mark = d.entities.length;
-    const depth = mm(18);
+    const depth = P(BAND);
     const surface = (z) => Math.max(-1.5, Math.min(1.5, z.lv));
-    if (k.bwL || !m.left) d.rect(null, left, -depth, 0, 0, C.outer);
+    d.rect(null, left, -depth, 0, 0, C.outer);
     d.rect(null, W, -depth, right, 0, C.outer);
+    m.zones.forEach((z) => d.rect(null, z.x0, -depth, z.x1, surface(z), { ped: C.ped, green: C.green, road: C.road, cycle: C.cycle, water: C.water }[z.look]));
+    m.zones.concat([{ x0: W }]).forEach((z) => d.rect(null, z.x0 - P(0.9), -depth, z.x0 + P(0.9), -P(3), C.white));
+    [m.left, m.right].forEach((b) => b && building(d, m, b, P));
+    const heavy = (a, b) => d.entities.push({ t: "fill", layer: "A-HATCH", color: [24, 26, 28], rings: [[[a[0] - P(1.8), a[1] - P(1.8)], [b[0] + P(1.8), b[1] - P(1.8)], [b[0] + P(1.8), b[1] + P(1.8)], [a[0] - P(1.8), a[1] + P(1.8)]]] });
+    const profile = [{ x0: left, x1: 0, y: 0 }].concat(m.zones.map((z) => ({ x0: z.x0, x1: z.x1, y: surface(z), layer: SURFACE_LAYER[z.look] })), [{ x0: W, x1: right, y: 0 }]);
+    profile.forEach((s, i) => {
+      heavy([s.x0, s.y], [s.x1, s.y]);
+      d.line(s.layer || "R-KERB", [s.x0, s.y], [s.x1, s.y]);
+      const prev = profile[i - 1];
+      if (prev && prev.y !== s.y) { heavy([s.x0, Math.min(prev.y, s.y)], [s.x0, Math.max(prev.y, s.y)]); d.line("R-KERB", [s.x0, prev.y], [s.x0, s.y]); }
+    });
     m.zones.forEach((z) => {
-      const s = surface(z);
-      d.rect(null, z.x0, -depth, z.x1, s, { ped: C.ped, green: C.green, road: C.road, cycle: C.cycle, water: C.water }[z.look]);
-      d.line(SURFACE_LAYER[z.look], [z.x0, s], [z.x1, s]);
-      if (z.level != null) bandText(d, "A-TEXT", (z.x0 + z.x1) / 2, -depth / 2, mm(1.9), `${z.lv >= 0 ? "+" : ""}${fmt(z.lv)} (${z.levelClass || "C"})`, z.width - mm(1));
+      if (z.level != null) bandText(d, z.look === "ped" || z.look === "cycle" ? "A-TEXT-W" : "A-TEXT", (z.x0 + z.x1) / 2, -depth / 2, P(8.5), `${z.lv >= 0 ? "+" : ""}${fmt(z.lv)} (${z.levelClass || "C"})`, z.width - P(6));
     });
-    m.zones.slice(1).forEach((z, i) => {
-      const a = surface(m.zones[i]), b = surface(z);
-      if (a !== b) d.line("R-KERB", [z.x0, Math.min(a, b)], [z.x0, Math.max(a, b)]);
-    });
-    d.line("R-KERB", [left, 0], [0, 0]); d.line("R-KERB", [W, 0], [right, 0]);
-    [m.left, m.right].forEach((b) => b && building(d, m, b, mm));
     const seen = m.items.filter((it) => it.section !== false && beyond(it, m.plan) !== null);
     seen.sort((a, b) => beyond(b, m.plan) - beyond(a, m.plan) || itemHeight(b) - itemHeight(a)).forEach((it) => {
       sectionItem(d, m, it, surface(zoneAt(m, it.at)));
-      if (it.label) d.text("A-TEXT", [it.at + (it.type === "shelter" ? (num(it.width) ? it.width : 3) / 2 : 0), surface(zoneAt(m, it.at)) + itemHeight(it) + mm(3)], mm(1.9), it.label);
+      if (it.label) d.text("A-TEXT-G", [it.at + (it.type === "shelter" ? (num(it.width) ? it.width : 3) / 2 : 0), surface(zoneAt(m, it.at)) + itemHeight(it) + P(14)], P(8.5), it.label);
     });
     shift(d.entities, mark);
 
     // zone blocks, category bands, overall width
-    const zt = GY - depth;
-    const xs = [0].concat(m.zones.map((z) => z.x1));
-    xs.forEach((x) => d.line("A-SETBACK", [x, zt], [x, zt - mm(30)]));
+    const B = ground + BAND;
+    [0].concat(m.zones.map((z) => z.x1)).forEach((x) => d.line("A-SETBACK", [x, Yp(B + 4)], [x, Yp(B + 106)], { color: C.light }));
     m.zones.forEach((z) => {
-      const cx = (z.x0 + z.x1) / 2, room = z.width - mm(1.5);
-      const value = `${fmt(z.width)} (${z.class})`;
-      const narrow = textWidth(value, mm(2.6)) > room;
-      if (!narrow) {
-        let ty = zt - mm(5);
-        wrap(z.name.toUpperCase(), mm(2.2), room).slice(0, 2).forEach((s) => { bandText(d, "A-TEXT-G", cx, ty, mm(2.2), s, room); ty -= mm(3.4); });
-        bandText(d, "A-TEXT-G", cx, zt - mm(15.5), mm(4.2), fmt(z.width), room);
-        d.text("A-TEXT-G", [cx, zt - mm(20.5)], mm(1.9), `(${z.class})`);
-        if (z.use) wrap(z.use, mm(1.7), room).slice(0, 2).forEach((s, i) => bandText(d, "A-TEXT-G", cx, zt - mm(24.5 + i * 2.8), mm(1.7), s, room));
+      const cx = (z.x0 + z.x1) / 2, room = z.width - P(8);
+      const value = fmt(z.width);
+      const names = wrap(z.name.toUpperCase(), P(9.5), room);
+      if (names.length <= 2 && names.every((s) => textWidth(s, P(9.5), true) * 0.68 <= room) && textWidth(value, P(15.5)) * 0.68 <= room) {
+        names.forEach((s, i) => bandText(d, "A-TITLE", cx, Yp(B + 30 - (names.length - 1) * 7 + i * 14), P(9.5), s, room));
+        bandText(d, "A-TITLE", cx, Yp(B + 64), P(15.5), value, room);
+        let y = B + 88;
+        if (z.use) wrap(z.use, P(8), room).slice(0, 2).forEach((s) => { bandText(d, "A-TEXT-G", cx, Yp(y), P(8), s, room); y += 12; });
+        d.text("A-TEXT-G", [cx, Yp(y + 1)], P(7.5), `(${z.class})`);
       } else {
-        const h = Math.min(mm(2), z.width * 0.38);
-        d.text("A-TEXT-G", [cx - h * 0.75, zt - mm(15)], h, z.name.toUpperCase().slice(0, 22), "c", 90);
-        d.text("A-TEXT-G", [cx + h * 0.9, zt - mm(15)], h, value, "c", 90);
+        const h = Math.min(P(9), z.width * 0.34);
+        d.text("A-TITLE", [cx - h * 0.8, Yp(B + 56)], h, z.name.toUpperCase().slice(0, 18), "c", 90);
+        d.text("A-TITLE", [cx + h * 0.9, Yp(B + 56)], h, `${value} (${z.class})`, "c", 90);
       }
       const band = { PEDESTRIAN: C.pedBand, GREEN: C.greenBand, VEHICLE: C.vehBand, CYCLE: C.cycleBand, WATER: C.waterBand, PRIVATE: C.cut }[z.cat];
-      d.rect(null, z.x0 + mm(0.15), zt - mm(38), z.x1 - mm(0.15), zt - mm(32), band);
-      bandText(d, "A-TEXT-W", cx, zt - mm(35), mm(1.9), z.cat, room, true);
+      d.rect(null, z.x0 + P(1), Yp(B + 153), z.x1 - P(1), Yp(B + 128), band);
+      const catH = Math.min(P(9.5), (z.width - P(4)) / textWidth(z.cat, 1, true));
+      if (catH >= P(5.5)) d.text("A-TEXT-W", [cx, Yp(B + 140.5)], catH, z.cat, "c", 0, true);
     });
-    d.entities.push({ t: "dim", layer: "A-DIM", p1: [0, zt - mm(39)], p2: [W, zt - mm(39)], at: zt - mm(47), vertical: false, cls: worst(m.zones) });
-    d.text("A-TEXT-G", [W / 2, zt - mm(52)], mm(1.9), m.left && m.right ? "OVERALL WIDTH, BUILDING FACE TO BUILDING FACE" : "OVERALL WIDTH OF THE ZONES SHOWN");
+    d.entities.push({ t: "dim", layer: "A-DIM", p1: [0, Yp(B + 168)], p2: [W, Yp(B + 168)], at: Yp(B + 204), vertical: false, cls: worst(m.zones) });
+    d.text("A-TEXT-G", [W / 2, Yp(B + 221)], P(8.5), m.left && m.right ? "OVERALL WIDTH, BUILDING FACE TO BUILDING FACE" : "OVERALL WIDTH OF THE ZONES SHOWN");
+    const foot = ["A = verified, B = estimated, C = assumed. Widths are classed under each zone." + (m.zones.some((z) => z.class === "A") ? "" : " Not a measured survey."),
+      (widened ? "Buildings are drawn out to the sheet edges for context; that extent is not measured. " : "") + (m.items.length ? "Trees, furniture, people and vehicles are indicative." : "")];
+    foot.forEach((s, i) => s && d.text("A-TEXT-G", [X(69), Yp(B + 254 + i * 15)], P(8), s, "l"));
 
     // ---- plan
-    y = zt - mm(64 + Math.min(spare_h * 0.25, 22));
-    d.text("A-TITLE", [L, y], mm(3.8), "DRAWING 02 - PLAN", "l", 0, true);
-    const pTop = y - mm(10), pl = m.plan.length, pBot = pTop - pl, Y = (z) => pBot + z;
+    const head = B + 304 + spare * 0.3;
+    d.text("A-TITLE", [X(69), Yp(head)], P(12.5), "DRAWING 02 - PLAN", "l", 0, true);
+    const planTop = head + (TO_PLAN - 304);
+    const pl = m.plan.length, pTop = Yp(planTop), pBot = pTop - pl, Y = (z) => pBot + z;
+    const edge0 = m.left ? m.left.face - m.left.depth : 0, edge1 = m.right ? W + m.right.depth : W;
     m.zones.forEach((z) => {
       d.rect(SURFACE_LAYER[z.look], z.x0, pBot, z.x1, pTop, { ped: C.pedPlan, green: C.greenPlan, road: C.roadPlan, cycle: C.cyclePlan, water: C.waterPlan }[z.look]);
       if (z.look === "ped") {
-        for (let u = z.x0 + 1; u < z.x1 - 0.05; u += 1) d.line("P-SIDEWALK", [u, pBot], [u, pTop]);
-        for (let v = pBot + 1; v < pTop - 0.05; v += 1) d.line("P-SIDEWALK", [z.x0, v], [z.x1, v]);
+        for (let u = z.x0 + 0.75; u < z.x1 - 0.05; u += 0.75) d.line("P-SIDEWALK", [u, pBot], [u, pTop], { hair: true, color: [225, 207, 176] });
+        for (let v = pBot + 0.75; v < pTop - 0.05; v += 0.75) d.line("P-SIDEWALK", [z.x0, v], [z.x1, v], { hair: true, color: [225, 207, 176] });
       } else if (z.look === "green") {
-        for (let v = pBot + 0.5, r = 0; v < pTop; v += 0.8, r++) for (let u = z.x0 + (r % 2 ? 0.35 : 0.75); u < z.x1 - 0.2; u += 0.8) d.circle("L-SHRUB", [u, v], 0.07, C.greenBand);
+        for (let v = pBot + 0.35, r = 0; v < pTop; v += 0.55, r++) for (let u = z.x0 + (r % 2 ? 0.25 : 0.52); u < z.x1 - 0.15; u += 0.55) d.circle("L-SHRUB", [u, v], 0.045, null, C.greenBand);
       }
       for (let i = 1; i < (z.lanes || 1); i++) {
         const u = z.x0 + z.width * i / z.lanes;
-        for (let v = pBot + 0.5; v < pTop - 1.5; v += 4) d.rect(null, u - 0.06, v, u + 0.06, v + 2, C.white);
+        for (let v = pBot + 0.5; v < pTop - 1.5; v += 4) d.rect(null, u - 0.07, v, u + 0.07, v + 2, C.white);
       }
-      bandText(d, "A-TEXT", (z.x0 + z.x1) / 2, pTop + mm(3), mm(2), z.name.toUpperCase(), z.width - mm(0.5));
     });
     [m.left, m.right].forEach((b) => {
       if (!b) return;
       const back = b.face - b.dir * b.depth;
       d.rect("A-BUILDING", Math.min(back, b.face), pBot, Math.max(back, b.face), pTop, C.massPlan);
-      const s = (b.name || "Building").toUpperCase(), h = Math.min(mm(2.4), pl / textWidth(s, 1, true), b.depth * 0.3);
-      d.text("A-TEXT", [(back + b.face) / 2, (pTop + pBot) / 2], h, s, "c", 90);
+      const s = (b.name || "Building").toUpperCase(), cx = (back + b.face) / 2, mid = Math.min(cy0(m, Y) + P(26), pTop - P(20));
+      if (!bandText(d, "A-TITLE", cx, mid, P(10), s, b.depth - P(16), true)) d.text("A-TITLE", [cx, (pTop + pBot) / 2], Math.min(P(10), pl / textWidth(s, 1, true)), s, "c", 90, true);
     });
     planItems(d, m, Y, report);
+    d.rect("A-BUILDING", edge0, pBot, edge1, pTop);
+    // zone labels above the plan: level where the zone is wide enough, otherwise turned
+    [0].concat(m.zones.map((z) => z.x1)).forEach((x) => {
+      for (let v = planTop - 42; v < planTop - 4; v += 12) d.line("A-SETBACK", [x, Yp(v)], [x, Yp(v + 7)], { color: [160, 164, 168] });
+    });
+    m.zones.forEach((z) => {
+      const cx = (z.x0 + z.x1) / 2, room = z.width - P(10);
+      const name = z.name.toUpperCase(), value = fmt(z.width);
+      const lines = wrap(name, P(9.5), room);
+      if (lines.length <= 3 && lines.every((s) => textWidth(s, P(9.5), true) * 0.72 <= room) && textWidth(value, P(12)) * 0.8 <= room) {
+        bandText(d, "A-TITLE", cx, Yp(planTop - 22), P(12), value, room, true);
+        lines.forEach((s, i) => bandText(d, "A-TEXT-G", cx, Yp(planTop - 40 - (lines.length - 1 - i) * 14), P(9.5), s, room));
+      } else {
+        const h = Math.min(P(10), z.width * 0.34), fit = (s) => Math.min(h, P(92) / textWidth(s, 1, true));
+        d.text("A-TEXT-G", [cx - h * 0.75, Yp(planTop - 52)], fit(name), name, "c", 90);
+        d.text("A-TITLE", [cx + h * 0.85, Yp(planTop - 52)], fit(value), value, "c", 90, true);
+      }
+    });
     // section line A-A, arrows towards the top of the plan (the direction of view)
-    const cy = Y(Math.max(0, Math.min(pl, m.plan.cutAt))), ax = -k.bwL - mm(9), bx = W + k.bwR + mm(9);
-    for (let u = ax; u < bx; u += mm(9)) { d.line("A-SECTION", [u, cy], [Math.min(u + mm(5.5), bx), cy]); d.line("A-SECTION", [Math.min(u + mm(7), bx), cy], [Math.min(u + mm(7.7), bx), cy]); }
+    const cy = Y(Math.max(0, Math.min(pl, m.plan.cutAt))), ax = edge0 - P(32), bx = edge1 + P(32);
+    const dash = (a, b) => d.rect(null, a, cy - P(0.9), Math.min(b, bx), cy + P(0.9), C.red);
+    for (let u = ax; u < bx; u += P(34)) { dash(u, u + P(21)); if (u + P(26) < bx) dash(u + P(26), u + P(29)); }
+    d.line("A-SECTION", [ax, cy], [bx, cy], { dashed: true });
     [ax, bx].forEach((u) => {
-      d.line("A-SECTION", [u, cy], [u, cy + mm(6)]);
-      d.poly("A-SECTION", [[u - mm(1.8), cy + mm(5)], [u + mm(1.8), cy + mm(5)], [u, cy + mm(10)]], true, C.red);
-      d.text("A-SECTION", [u, cy - mm(4)], mm(3.2), "A", "c", 0, true);
+      d.line("A-SECTION", [u, cy], [u, cy + P(20)]);
+      d.poly("A-SECTION", [[u - P(6.5), cy + P(18)], [u + P(6.5), cy + P(18)], [u, cy + P(34)]], true, C.red);
+      d.text("A-SECTION", [u, cy - P(16)], P(12), "A", "c", 0, false);
     });
-    // dimension strings and labels under the plan
-    m.zones.forEach((z) => d.entities.push({ t: "dim", layer: "A-DIM", p1: [z.x0, pBot], p2: [z.x1, pBot], at: pBot - mm(7), vertical: false, cls: z.class }));
-    m.zones.forEach((z, i) => {
-      const cx = (z.x0 + z.x1) / 2, s = z.name.toUpperCase();
-      if (!bandText(d, "A-TEXT", cx, pBot - mm(13), mm(1.9), s, z.width - mm(1))) d.text("A-TEXT", [cx, pBot - mm(i % 2 ? 15.5 : 12)], mm(1.6), String(i + 1));
-    });
-    d.entities.push({ t: "dim", layer: "A-DIM", p1: [0, pBot - mm(16)], p2: [W, pBot - mm(16)], at: pBot - mm(23), vertical: false, cls: worst(m.zones) });
-    d.text("A-TEXT", [W / 2, pBot - mm(28)], mm(2.1), "OVERALL");
+    // dimension strings under the plan
+    if (sh.dimsBelow) {
+      const base = planTop + sh.px(pl);
+      m.zones.forEach((z) => d.entities.push({ t: "dim", layer: "A-DIM", p1: [z.x0, pBot], p2: [z.x1, pBot], at: Yp(base + 36), vertical: false, cls: z.class }));
+      d.entities.push({ t: "dim", layer: "A-DIM", p1: [0, Yp(base + 44)], p2: [W, Yp(base + 44)], at: Yp(base + 76), vertical: false, cls: worst(m.zones) });
+    }
 
-    sideColumn(d, m, sh, { x: R - mm(70), top: columnTop, bottom: topY - PH + mm(14), mm, S, report });
+    sideColumn(d, m, sh, { x: X(sh.W - 336), P, X, Yp, S, report, widened });
 
-    // dimension style in model units
+    // dimension style in model units; text shrinks to suit narrow zones
     const factor = inMM ? 1000 : 1, decimals = inMM ? 0 : 2;
     d.entities.forEach((e) => {
       if (e.t === "dim") { e.post = ` (${e.cls})`; e.factor = factor; e.decimals = decimals; }
     });
-    const narrowest = Math.min(...m.zones.map((z) => (z.width / S * 1000) / (`${fmt(z.width)} (${z.class})`.length * 0.74)));
-    const dimText = Math.max(1.4, Math.min(2.4, narrowest));
+    const narrowest = Math.min(...m.zones.map((z) => z.width / (`${fmt(z.width)} (${z.class})`.length * 0.76)));
+    const dimText = Math.max(P(6.5), Math.min(P(12), narrowest));
     const drawing = {
       layers: LAYERS.map(([name, rgb, lw]) => ({ name, rgb, lw })), blocks: d.blocks, entities: d.entities,
-      dimStyle: { txt: mm(dimText), asz: mm(dimText * 0.8), exo: mm(0.8), exe: mm(1.2), gap: mm(0.8) },
-      extents: [x0, topY - PH, x0 + PW, topY],
+      dimStyle: { txt: dimText, asz: dimText * 0.85, exo: P(3), exe: P(4), gap: P(3.5) },
+      extents: [x0, -P(sh.H), x0 + P(sh.W), 0],
     };
     return {
       report, drawing, paper: sh.paper, scale: S, paperSize: [sh.w, sh.h],
@@ -489,13 +578,18 @@
       csv: () => schedule(m), text: () => reportText(m, sh, report),
     };
   }
+  const cy0 = (m, Y) => Y(Math.max(0, Math.min(m.plan.length, m.plan.cutAt)));
   function worst(zones) { return zones.reduce((w, z) => (z.class > w ? z.class : w), "A"); }
 
+  /* Top view of every item. Things on the ground are drawn first, lamp heads above them and tree
+   * canopies last, as they would be seen from above. */
   function planItems(d, m, Y, report) {
-    const pl = m.plan.length;
+    const pl = m.plan.length, window = [Y(0), Y(pl)];
+    const level = (t) => (t === "tree" ? 2 : t === "streetlight" || t === "signal" || t === "shelter" ? 1 : 0);
+    const clip = (a) => Math.max(window[0], Math.min(window[1], a));
     let outside = 0;
-    m.items.forEach((it, n) => {
-      const layer = ITEMS[it.type][2], x = it.at;
+    m.items.map((it, n) => [it, n]).sort((a, b) => level(a[0].type) - level(b[0].type) || a[1] - b[1]).forEach(([it]) => {
+      const layer = ITEMS[it.type][2], x = it.at, name = assetFor(it);
       let places = [num(it.along) ? it.along : m.plan.cutAt];
       if (num(it.spacing)) {
         places = [];
@@ -504,92 +598,104 @@
       }
       places.forEach((z, j) => {
         if (z < 0 || z > pl) { outside++; return; }
-        const v = Y(z), clip = (a) => Math.max(Y(0), Math.min(Y(pl), a));
+        const v = Y(z);
         if (it.type === "tree" || it.type === "shrub" || it.type === "grass") {
-          const a = ART()[assetFor(it)], r = a ? a.w * itemHeight(it) / a.h / 2 : 0.5;
-          const rr = Math.min(r, z, pl - z) > 0.2 ? Math.min(r, Math.max(z, 0.2), Math.max(pl - z, 0.2)) : 0.2;
-          d.circle(layer, [x, v], rr, C.treeO, C.greenBand);
-          if (it.type === "tree") { d.circle(layer, [x, v], rr * 0.55, C.treeI); d.circle(layer, [x, v], 0.12, C.trunk); }
-        } else if (it.type === "person" || it.type === "seated") {
-          d.circle(layer, [x, v], 0.27, C.people[(n + j) % C.people.length]);
-        } else if (PLAN_LENGTH[it.type]) {
-          const a = ART()[assetFor(it)];
-          const w = it.type === "motorcycle" || it.type === "cyclist" ? 0.7 : Math.min(a ? a.w * 0.9 : 1.9, zoneAt(m, x).width);
-          const len = num(it.length) ? it.length : PLAN_LENGTH[it.type];
-          const q = Math.min(0.35, w / 3);
-          d.poly(layer, [[x - w / 2 + q, clip(v - len / 2)], [x + w / 2 - q, clip(v - len / 2)], [x + w / 2, clip(v - len / 2 + q)], [x + w / 2, clip(v + len / 2 - q)],
-            [x + w / 2 - q, clip(v + len / 2)], [x - w / 2 + q, clip(v + len / 2)], [x - w / 2, clip(v + len / 2 - q)], [x - w / 2, clip(v - len / 2 + q)]], true,
-          it.type === "bus" ? [143, 192, 160] : [196, 200, 205]);
+          const a = ART()[name], r = a ? a.w * itemHeight(it) / a.h / 2 : 0.5;
+          d.symbol(name, layer, x, v, r, r, (j * 137) % 360, window);          // turned so repeats differ
+        } else if (name) {
+          const s = PLAN.symbol(name), heading = PLAN.HEADING[name] || 0;
+          let sx = 1, sy = 1;
+          if (PLAN_LENGTH[it.type]) {
+            if (num(it.length)) sy = it.length / PLAN_LENGTH[it.type];
+            sx = Math.min(1, zoneAt(m, x).width / (s.bounds[2] - s.bounds[0]));
+          }
+          d.symbol(name, layer, x, v, it.mirror ? -sx : sx, sy, it.mirror ? -heading : heading, window);
         } else if (it.type === "streetlight") {
-          const arm = num(it.arm) ? it.arm : 1.8;
-          d.line(layer, [x, v], [x + arm, v]);
-          d.circle(layer, [x, v], 0.18, C.lamp);
-          if (arm) d.rect(layer, Math.min(x + arm, x + arm + Math.sign(arm) * 0.5), v - 0.12, Math.max(x + arm, x + arm + Math.sign(arm) * 0.5), v + 0.12, C.dark);
-        } else if (it.type === "bollard") d.circle(layer, [x, v], 0.12, C.white);
-        else if (it.type === "bench") d.rect(layer, x - 0.25, clip(v - 0.9), x + 0.25, clip(v + 0.9), C.trunk);
-        else if (it.type === "shelter") {
+          const arm = num(it.arm) ? it.arm : 1.8, k = Math.sign(arm) || 1, end = x + arm;
+          d.rect(layer, x - 0.2, clip(v - 0.2), x + 0.2, clip(v + 0.2), C.lamp);
+          if (arm) {
+            d.poly(layer, [[x, clip(v - 0.07)], [end, clip(v - 0.045)], [end, clip(v + 0.045)], [x, clip(v + 0.07)]], true, C.lamp);
+            d.poly(layer, [[end, clip(v - 0.11)], [end + k * 0.42, clip(v - 0.17)], [end + k * 0.58, v], [end + k * 0.42, clip(v + 0.17)], [end, clip(v + 0.11)]], true, [144, 147, 150]);
+            d.rect(null, Math.min(end + k * 0.14, end + k * 0.4), clip(v - 0.07), Math.max(end + k * 0.14, end + k * 0.4), clip(v + 0.07), [228, 230, 232]);
+          }
+          d.circle(layer, [x, v], 0.11, C.white);
+        } else if (it.type === "shelter") {
           const w = num(it.width) ? it.width : 3, len = num(it.length) ? it.length : 6;
-          d.rect(layer, x, clip(v - len / 2), x + w, clip(v + len / 2), null, { dashed: true });
-        } else if (it.type === "signal") d.rect(layer, x - 0.18, v - 0.18, x + 0.18, v + 0.18, C.dark);
-        else if (it.type === "hydrant") d.circle(layer, [x, v], 0.2, C.red);
+          const y0 = clip(v - len / 2), y1 = clip(v + len / 2);
+          d.rect(layer, x, y0, x + w, y1, null, { dashed: true });               // roof overhead
+          [x + 0.2, x + w - 0.2].forEach((u) => [y0 + 0.2, y1 - 0.2].forEach((q) => d.rect(layer, u - 0.09, q - 0.09, u + 0.09, q + 0.09, C.dark)));
+        } else d.symbol(it.type, layer, x, v, 1, 1, 0, window);
       });
     });
     if (outside) report.warnings.push(`${outside} item position(s) fall outside the ${pl} m plan strip and are not shown in plan.`);
   }
 
   function sideColumn(d, m, sh, o) {
-    const { x, mm, report } = o;
-    let y = o.top;
-    d.text("A-TITLE", [x, y], mm(4.2), "LEGEND", "l", 0, true); y -= mm(9);
+    const { x, P, Yp, report } = o;
+    let y = 145;                                                   // reference pixels from the paper top
+    const at = (v) => Yp(v);
+    d.text("A-TITLE", [x, at(y)], P(12.5), "LEGEND", "l", 0, true); y += 34;
     const rows = [];
-    const looks = { ped: ["Pedestrian", C.pedPlan, C.ped], green: ["Planting", C.greenPlan, C.green], road: ["Road", C.roadPlan, C.road], cycle: ["Cycle", C.cyclePlan, C.cycle], water: ["Water", C.waterPlan, C.water] };
-    Object.keys(looks).filter((l) => m.zones.some((z) => z.look === l)).forEach((l) => rows.push([`${looks[l][0]} (plan / section)`, "pair", looks[l][1], looks[l][2]]));
-    if (m.left || m.right) rows.push(["Building (plan / cut wall)", "pair", C.massPlan, C.cut]);
-    if ([m.left, m.right].some((b) => b && !b.known)) rows.push(["Height not known", "dash"]);
-    const kinds = Array.from(new Set(m.items.map((i) => i.type)));
-    const swatch = { tree: ["disc", C.treeO], shrub: ["disc", C.treeI], grass: ["disc", C.greenBand], person: ["disc", C.people[0]], seated: ["disc", C.people[1]], cyclist: ["box", [196, 200, 205]], car: ["box", [196, 200, 205]], van: ["box", [196, 200, 205]], bus: ["box", [143, 192, 160]], motorcycle: ["box", [150, 153, 158]], streetlight: ["lamp"], bollard: ["disc", C.white], bench: ["box", C.trunk], shelter: ["dash"], signal: ["box", C.dark], hydrant: ["disc", C.red] };
-    kinds.forEach((t) => rows.push([ITEMS[t][0] + (t === "shelter" ? " roof (plan)" : ""), swatch[t][0], swatch[t][1]]));
-    rows.push(["Section line A-A", "cut"]);
-    rows.forEach(([label, kind, c1, c2]) => {
-      if (kind === "pair") { d.rect("A-SETBACK", x, y - mm(1.8), x + mm(5), y + mm(1.8), c1); d.rect("A-SETBACK", x + mm(6), y - mm(1.8), x + mm(11), y + mm(1.8), c2); }
-      else if (kind === "disc") d.circle("A-SETBACK", [x + mm(5.5), y], mm(1.7), c1);
-      else if (kind === "box") d.rect("A-SETBACK", x + mm(2), y - mm(1.6), x + mm(9), y + mm(1.6), c1);
-      else if (kind === "dash") d.line("U-FURNITURE", [x, y], [x + mm(11), y], { dashed: true });
-      else if (kind === "lamp") { d.line("U-UTILITY", [x + mm(2), y], [x + mm(9), y]); d.circle("U-UTILITY", [x + mm(9), y], mm(1.2), C.lamp); }
-      else { d.line("A-SECTION", [x, y], [x + mm(7), y]); d.line("A-SECTION", [x + mm(8.5), y], [x + mm(11), y]); }
-      d.text("A-TEXT-G", [x + mm(14), y], mm(2.1), label, "l");
-      y -= mm(5.4);
+    const looks = { ped: ["Pedestrian", C.pedPlan, C.ped], green: ["Planting", C.greenPlan, C.green], road: ["Road", C.roadPlan], cycle: ["Cycle track", C.cyclePlan, C.cycle], water: ["Water", C.waterPlan, C.water] };
+    Object.keys(looks).filter((l) => m.zones.some((z) => z.look === l)).forEach((l) => {
+      const [n, plan, section] = looks[l];
+      if (section) rows.push([`${n} (plan)`, "box", plan], [`${n} (section)`, "box", section]); else rows.push([n, "box", plan]);
     });
-    // scale bar and north
-    y -= mm(5);
-    const unit = [1, 2, 5, 10, 20, 50].find((u) => 4 * u / o.S * 1000 >= 30) || 50;
-    for (let i = 0; i < 4; i++) d.rect("A-DIM", x + i * unit, y - mm(1), x + (i + 1) * unit, y + mm(1), i % 2 ? C.white : C.ink);
-    [0, 2, 4].forEach((i) => d.text("A-TEXT-G", [x + i * unit, y - mm(4)], mm(1.8), `${i * unit}${i === 4 ? " m" : ""}`));
-    if (num(m.plan.north)) {
-      const cx = x + mm(60), cyy = y + mm(1), a = -m.plan.north * Math.PI / 180, r = mm(6);
-      const p = (u, v) => [cx + u * Math.cos(a) - v * Math.sin(a), cyy + u * Math.sin(a) + v * Math.cos(a)];
-      d.poly("A-TITLE", [p(0, r), p(r * 0.35, -r * 0.5), p(0, -r * 0.2), p(-r * 0.35, -r * 0.5)], true, C.ink);
-      d.text("A-TITLE", p(0, r + mm(2.8)), mm(2.6), "N", "c", 0, true);
-    }
-    y -= mm(14);
-    d.text("A-TITLE", [x, y], mm(4.2), "NOTES", "l", 0, true); y -= mm(7);
+    if (m.left || m.right) rows.push(["Building (plan)", "box", C.massPlan]);
+    if ([m.left, m.right].some((b) => b && b.known)) rows.push(["Cut wall (section)", "box", C.cut]);
+    if ([m.left, m.right].some((b) => b && !b.known)) rows.push(["Height not known", "dash"]);
+    const order = Object.keys(ITEMS);
+    Array.from(new Set(m.items.map((i) => i.type))).sort((a, b) => order.indexOf(a) - order.indexOf(b))
+      .forEach((t) => rows.push([ITEMS[t][0] + (t === "shelter" ? " roof (plan)" : ""), t === "shelter" ? "dash" : t === "streetlight" ? "lamp" : "symbol", assetFor(m.items.find((i) => i.type === t)) || t]));
+    rows.push(["Section line A-A", "cut"]);
+    const pitch = Math.max(19, Math.min(27, (sh.H * 0.5 - y) / rows.length));
+    rows.forEach(([label, kind, c]) => {
+      const cy = at(y), h = P(Math.min(8, pitch * 0.32));
+      if (kind === "box") d.rect("A-SETBACK", x, cy - h, x + P(31), cy + h, c, { color: [190, 192, 195] });
+      else if (kind === "symbol") {                       // fitted to the swatch; long symbols lie on their side
+        const s = PLAN.symbol(c), [u0, v0, u1, v1] = s.bounds, long = v1 - v0 > (u1 - u0) * 1.25;
+        const wide = long ? v1 - v0 : u1 - u0, tall = long ? u1 - u0 : v1 - v0;
+        const k = Math.min(P(31) / wide, P(Math.min(22, pitch * 0.9)) / tall), um = (u0 + u1) / 2 * k, vm = (v0 + v1) / 2 * k;
+        d.symbol(c, "A-SETBACK", x + P(15.5) + (long ? -vm : -um), cy + (long ? um : -vm), k, k, long ? -90 : 0);
+      }
+      else if (kind === "dash") d.line("U-FURNITURE", [x, cy], [x + P(31), cy], { dashed: true });
+      else if (kind === "lamp") { d.line("U-UTILITY", [x + P(3), cy], [x + P(25), cy]); d.circle("U-UTILITY", [x + P(25), cy], h * 0.6, [144, 147, 150]); }
+      else { d.rect(null, x, cy - P(1.3), x + P(19), cy + P(1.3), C.red); d.rect(null, x + P(24), cy - P(1.3), x + P(28), cy + P(1.3), C.red); d.line("A-SECTION", [x, cy], [x + P(31), cy], { dashed: true }); }
+      d.text("A-TEXT-G", [x + P(43), cy], P(Math.min(9, pitch * 0.36)), label, "l");
+      y += pitch;
+    });
+    y += 38;
+    d.text("A-TITLE", [x, at(y)], P(12.5), "NOTES", "l", 0, true); y += 28;
     const site = m.site, notes = [];
-    notes.push("A = verified, B = estimated, C = assumed." + (m.zones.some((z) => z.class === "A") ? "" : " No width on this sheet is class A: not a measured survey."));
+    notes.push(`All dimensions are in ${(site.sheet || {}).dimensions === "m" ? "metres" : "mm"}. A = verified, B = estimated, C = assumed.`);
     if (site.view) notes.push(`Section A-A is ${site.view.replace(/\.$/, "")}. The top of the plan is the direction of view.`);
-    if (m.figures) notes.push("People, vehicles and low planting without a recorded position are illustrative scale figures (C).");
-    if (m.items.length) notes.push("Street furniture, trees, people and vehicles are indicative; cut-outs are AI-generated.");
+    if (m.figures) notes.push("People, vehicles and low planting without a recorded position are scale figures (C).");
+    if (m.items.length) notes.push("Section figures and planting are traced from AI-generated cut-outs. Plan symbols are drawn by the tool.");
     if ([m.left, m.right].some((b) => b && !b.profile)) notes.push("Buildings without a facade profile are massing only.");
     report.warnings.filter((w) => w.startsWith("Zone widths add up")).forEach((w) => notes.push("CHECK: " + w));
     (site.notes || []).forEach((n) => notes.push(String(n)));
+    const bottom = sh.H - 170;
     let cut = false;
     notes.forEach((n) => {
-      wrap(n, mm(2), mm(69)).forEach((line) => {
-        if (y < o.bottom) { cut = true; return; }
-        d.text("A-TEXT-G", [x, y], mm(2), line, "l"); y -= mm(3.9);
+      wrap(n, P(8), P(290)).forEach((line) => {
+        if (y > bottom) { cut = true; return; }
+        d.text("A-TEXT-G", [x, at(y)], P(8), line, "l"); y += 15.5;
       });
-      y -= mm(2.2);
+      y += 12;
     });
     if (cut) report.warnings.push("Not all notes fit on the sheet; the full list is in the report.");
+    // scale bar and north arrow at the foot of the column
+    const unit = [1, 2, 5, 10, 20, 50, 100].find((v) => sh.px(v * 4) >= 140) || 100;
+    const by = sh.H - 70;
+    for (let i = 0; i < 4; i++) d.rect("A-DIM", x + i * unit, at(by + 5), x + (i + 1) * unit, at(by - 5), i % 2 ? C.white : C.ink);
+    [0, 2, 4].forEach((i) => d.text("A-TEXT-G", [x + i * unit, at(by + 22)], P(8), `${i * unit}${i === 4 ? " m" : ""}`));
+    d.text("A-TEXT-G", [x, at(by - 22)], P(8.5), `SCALE 1:${o.S} AT ${sh.paper}`, "l");
+    if (num(m.plan.north)) {
+      const cx = x + P(280), cyy = at(by - 4), a = -m.plan.north * Math.PI / 180, r = P(26);
+      const p = (u, v) => [cx + u * Math.cos(a) - v * Math.sin(a), cyy + u * Math.sin(a) + v * Math.cos(a)];
+      d.poly("A-TITLE", [p(0, r), p(r * 0.35, -r * 0.5), p(0, -r * 0.2), p(-r * 0.35, -r * 0.5)], true, C.ink);
+      d.text("A-TITLE", p(0, r + P(12)), P(11), "N", "c", 0, true);
+    }
   }
 
   // ------------------------------------------------------------------ SVG
@@ -614,7 +720,7 @@
         const l = layer[e.layer], anchor = { l: "start", c: "middle", r: "end" }[e.align];
         return `<text transform="translate(${pt(e.p)}) rotate(${-(e.rot || 0)})" y="${n(e.h / 2)}" font-size="${n(e.h / 0.716)}" text-anchor="${anchor}" fill="${rgb(e.color || l.rgb)}"${e.bold ? ' font-weight="700"' : ""}>${xml(e.s)}</text>`;
       }
-      if (e.t === "insert") return `<use href="#${e.name}" transform="translate(${pt(e.p)}) scale(${n(e.sx)},${n(e.sy)})"/>`;
+      if (e.t === "insert") return `<use href="#${e.name}" transform="translate(${pt(e.p)}) rotate(${n(-(e.rot || 0))}) scale(${n(e.sx)},${n(e.sy)})"/>`;
       if (e.t === "dim") return DXF.dimEntities(Object.assign({}, e), dr.dimStyle).map((s) => one(s)).join("");
       return "";
     }

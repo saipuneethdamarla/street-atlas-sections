@@ -1,6 +1,6 @@
 # Checking report: Collector Street
 
-Sheet: A1 (594 x 841 mm) at 1:100
+Sheet: 841 x 738 mm (841 x 738 mm) at 1:100
 
 ## Warnings
 
